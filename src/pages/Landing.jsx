@@ -117,7 +117,7 @@ export default function Landing() {
         <nav aria-label="Legal and contact">
           <a href="/privacy">Privacy</a>
           <a href="/terms">Terms</a>
-          <a href="mailto:contact.syncmusic@gmail.com">Contact</a>
+          <a href="mailto:eenadulab@gmail.com">Contact</a>
           <a href={PLAY}>Google Play</a>
         </nav>
       </footer>
