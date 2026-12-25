@@ -3,6 +3,7 @@ import qrcode from 'qrcode-generator'
 import { go } from '../lib/route'
 import { lookup, positionAt, search, view } from '../lib/party'
 import { countdownText, newYearAhead, startsYear } from '../lib/season'
+import { loadApi } from '../lib/youtube'
 import { time } from '../ui/use'
 import { Face, From, Icon, Panel, People, Reactions, Round } from '../ui/kit'
 import { nameFor } from '../lib/cast'
@@ -109,6 +110,7 @@ export default function Room({ party, state, act, say }) {
 
 function Lobby({ party, state, v, send, open }) {
   const { room, countdownEndsAt } = state
+  useEffect(() => void loadApi().catch(() => {}), [])
   const people = room.members.slice(0, 12)
   return (
     <section className="lobby">

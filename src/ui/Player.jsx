@@ -1,21 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { positionAt, view } from '../lib/party'
 import { SyncEngine } from '../lib/sync'
-
-let api
-function loadApi() {
-  return (api ??= new Promise((resolve, reject) => {
-    if (window.YT?.Player) return resolve(window.YT)
-    window.onYouTubeIframeAPIReady = () => resolve(window.YT)
-    const script = document.createElement('script')
-    script.src = 'https://www.youtube.com/iframe_api'
-    script.onerror = () => {
-      api = null
-      reject(new Error('YouTube is blocked'))
-    }
-    document.head.append(script)
-  }))
-}
+import { loadApi } from '../lib/youtube'
 
 const UNPLAYABLE = [2, 5, 100, 101, 150]
 
