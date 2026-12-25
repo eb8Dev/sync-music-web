@@ -231,3 +231,11 @@ input[type='search']::-webkit-search-cancel-button { display: none; }
 .crew-card { display: grid; gap: 10px; margin: 16px 0 0; } .crew-card.in { background: var(--plum-up); color: var(--text); }
 .crew-card input { width: 100%; color: var(--text); }
 .film { display: block; width: min(100%, 340px, calc((100dvh - 220px) * .5625)); aspect-ratio: 9 / 16; margin: 0 auto 8px; border-radius: 32px; }
+
+/* Starting at a set time, and the last days of the year */
+.code.wait { width: 190px; } .code.wait b { font-size: 34px; font-variant-numeric: tabular-nums; } .code.wait span + span { font-size: 13px; }
+.lobby-do .quiet { padding: 8px; font-weight: 700; }
+.pick-time { display: flex; gap: 10px; } .pick-time input { flex: 1; min-width: 0; color-scheme: dark; } .pick-time .pill { flex: 1; }
+.ny-tile { position: relative; display: flex; align-items: center; justify-content: space-between; width: 100%; height: 112px; padding: 0 0 0 24px; border-radius: 28px; overflow: hidden; background: var(--violet); color: var(--ink); text-align: left; text-decoration: none; }
+.ny-tile span b { display: block; font-family: Anybody, sans-serif; font-weight: 850; font-size: 22px; line-height: 1.05; font-stretch: 110%; } .ny-tile span small { display: block; margin-top: 6px; font-size: 14px; font-weight: 650; color: var(--ink); } .ny-tile .character { flex: none; margin: 26px -6px 0 0; } .ny-tile:disabled { opacity: .55; }
+.ny-tile.wide { width: calc(100% - 40px); max-width: 1120px; margin: 4px auto 28px; } .ny-tile.wide span b { font-size: clamp(22px, 4vw, 30px); }

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { go } from '../lib/route'
 import { Face, From, Icon, Reactions } from '../ui/kit'
 import Character from '../ui/Character'
+import { newYearAhead } from '../lib/season'
 import { time } from '../ui/use'
 import JoinBox from '../ui/JoinBox'
 import Loop from '../ui/Loop'
@@ -19,6 +20,7 @@ const link = (to) => ({
 })
 
 export default function Landing() {
+  const [newYear] = useState(() => newYearAhead())
   useEffect(() => {
     document.title = 'Sync Music: press play, everyone hears it'
   }, [])
@@ -32,6 +34,15 @@ export default function Landing() {
       </header>
 
       <main>
+        {newYear && (
+          <a className="ny-tile wide" {...link('/start')}>
+            <span>
+              <b>Hello {newYear.getFullYear()}, together</b>
+              <small>One song for all of you, at 12:00:00. Set it up now.</small>
+            </span>
+            <Character name="Spark" width={150} mood="dancing" />
+          </a>
+        )}
         <section className="hero">
           <div>
             <h1>

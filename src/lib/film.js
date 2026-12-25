@@ -53,6 +53,7 @@ class Film {
     const at = t - CUTS[scene]
     ctx.fillStyle = [this.one, '#231340', this.two, this.one][scene]
     ctx.fillRect(0, 0, W, H)
+    if (recap.newYear) confetti(ctx, t, ctx.fillStyle)
     if (scene === 0) {
       // A dark stage, so both notes show on every colour.
       ctx.fillStyle = INK
@@ -62,7 +63,7 @@ class Film {
       loop(ctx, 180, 210, 118, 26, t)
       const waiting = t < 0.45
       drawCharacter(ctx, 'Duo', { x: 180, y: 276, width: 230, clip: waiting ? 'Waiting' : t < 1.98 ? 'Synced' : 'Dancing', at: waiting ? t : t < 1.98 ? t - 0.45 : t })
-      say(ctx, at, 0.15, recap.name, { size: 38, y: 372 })
+      say(ctx, at, 0.15, recap.newYear ? `Hello ${recap.newYear},\nfrom ${recap.name}` : recap.name, { size: 38, y: 372 })
     } else if (scene === 1) {
       const n = String(Math.round(recap.songs * enter(at / 1.3)))
       const size = n.length > 2 ? 116 : 156
@@ -84,7 +85,7 @@ class Film {
       drawCharacter(ctx, dj ? nameFor(dj.avatar) : crowd[0], { x: 180, y: 470, width: 330, at: t, sinceJump: (((at - 0.5) % 1) + 1) % 1 })
       if (dj) say(ctx, at, 0.5, `${dj.name} had the aux`, { size: 25, y: 520 })
     } else {
-      say(ctx, at, 0.1, 'Same song.\nSame second.', { size: 36, y: 64 })
+      say(ctx, at, 0.1, recap.newYear ? `Same second.\nHappy ${recap.newYear}!` : 'Same song.\nSame second.', { size: 36, y: 64 })
       const p = enter((at - 0.6) / 0.45)
       if (p > 0) ctx.drawImage(this.logo, 46 - 23 * p, 178 - 23 * p, 46 * p, 46 * p)
       say(ctx, at, 0.7, 'Sync Music', { size: 24, y: 166, x: 78 })
@@ -184,6 +185,21 @@ function say(ctx, t, after, text, { x = 24, y, lines = 3, ...style }) {
   ctx.clip()
   out.forEach((line, i) => ctx.fillText(line, x, y + style.size * (style.body ? 1 : 0.86) + i * height + (1 - p) * (total + 14), room))
   ctx.restore()
+}
+
+/** Paper falling in every colour but the one behind it. */
+function confetti(ctx, t, behind) {
+  const colors = [...PAINTS, TEXT].filter((c) => c !== behind)
+  for (let i = 0; i < 46; i++) {
+    const speed = 70 + ((i * 23.7) % 60)
+    ctx.save()
+    ctx.translate(((i * 83) % 360) + Math.sin(t * 2 + i) * 14, ((((i * 131.3) % 700) + t * speed) % 700) - 30)
+    ctx.rotate(t * (1 + (i % 3)) + i)
+    ctx.scale(1, Math.abs(Math.cos(t * 5 + i)) * 0.8 + 0.2)
+    ctx.fillStyle = colors[i % colors.length]
+    ctx.fillRect(-5, -7, 10, 14)
+    ctx.restore()
+  }
 }
 
 /** Two arrows chase each other and close into a ring as the notes land together. */

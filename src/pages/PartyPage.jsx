@@ -1,7 +1,8 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { go, inviter } from '../lib/route'
 import { getUser, saveUser } from '../lib/user'
-import { FACES, hasFace, howToEarn, nameFor } from '../lib/cast'
+import { EARNED, FACES, hasFace, howToEarn, nameFor } from '../lib/cast'
+import { canStillEarnNewYear, newYearAhead } from '../lib/season'
 import Character from '../ui/Character'
 import { Party, preview } from '../lib/party'
 import { useToast } from '../ui/use'
@@ -79,6 +80,7 @@ export default function PartyPage({ code }) {
 function Door({ code, party, me, crews, busy, act }) {
   const [from] = useState(inviter)
   const [hint, setHint] = useState(null)
+  const [newYear] = useState(() => (code ? null : newYearAhead()))
   const [name, setName] = useState(getUser().name)
   const [face, setFace] = useState(getUser().face)
   const [info, setInfo] = useState(null)
@@ -125,6 +127,11 @@ function Door({ code, party, me, crews, busy, act }) {
     e.preventDefault()
     start(() => (code ? party.join(code, from) : party.create(`${name.trim()}'s party`)))
   }
+  const startNewYear = () =>
+    start(async () => {
+      await party.create(`Hello ${newYear.getFullYear()}`)
+      await party.send('SCHEDULE', { at: newYear.getTime() })
+    })
   const android = /Android/i.test(navigator.userAgent)
   return (
     <main className="door" data-paint={info?.themeIndex ?? (code ? 1 : 3)}>
@@ -147,6 +154,7 @@ function Door({ code, party, me, crews, busy, act }) {
         <div className="faces" role="radiogroup" aria-label="Your face">
           {FACES.map((f) => {
             const open = hasFace(me, f)
+            if (!open && EARNED[f][0] === 'newYear' && !canStillEarnNewYear(EARNED[f][1])) return null
             const label = open ? nameFor(f) : `${nameFor(f)}, locked: ${howToEarn(f)}`
             const pick = () => {
               setHint(open ? null : f)
@@ -168,6 +176,15 @@ function Door({ code, party, me, crews, busy, act }) {
         <button className="pill ink" disabled={!name.trim() || busy}>
           {busy ? 'Getting you in' : code ? 'Get in' : 'Let’s go'}
         </button>
+        {newYear && (
+          <button type="button" className="ny-tile" disabled={!name.trim() || busy} onClick={startNewYear}>
+            <span>
+              <b>Hello {newYear.getFullYear()}, together</b>
+              <small>Start a party that begins at 12:00:00</small>
+            </span>
+            <Character name="Spark" width={132} mood="dancing" />
+          </button>
+        )}
         {!code &&
           crews.map((c) => (
             <button type="button" key={c.id} className="crew" disabled={!name.trim() || busy} onClick={() => start(() => (c.live ? party.join(c.live) : party.create(c.name, c.id)))}>

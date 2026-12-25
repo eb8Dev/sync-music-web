@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import qrcode from 'qrcode-generator'
 import { go } from '../lib/route'
 import { lookup, positionAt, search, view } from '../lib/party'
+import { countdownText, newYearAhead, startsYear } from '../lib/season'
 import { time } from '../ui/use'
 import { Face, From, Icon, Panel, People, Reactions, Round } from '../ui/kit'
 import { nameFor } from '../lib/cast'
@@ -72,6 +73,7 @@ export default function Room({ party, state, act, say }) {
           <CrewCard room={room} send={send} />
         </Panel>
       )}
+      {panel === 'time' && <StartTime room={room} act={act} party={party} onClose={close} />}
       {panel === 'rules' && <Rules room={room} isHost={v.isHost} send={send} onClose={close} />}
       {panel === 'leave' && (
         <Panel title="Heading out?" onClose={close}>
@@ -119,6 +121,8 @@ function Lobby({ party, state, v, send, open }) {
         ))}
         {countdownEndsAt ? (
           <Countdown endsAt={countdownEndsAt} clock={party.clock} />
+        ) : room.startsAt ? (
+          <StartsIn room={room} clock={party.clock} onClick={() => open('invite')} />
         ) : (
           <button className="code" onClick={() => open('invite')} aria-label={`Party code ${[...room.id].join(' ')}. Invite people`}>
             <b>{room.id}</b>
@@ -144,12 +148,83 @@ function Lobby({ party, state, v, send, open }) {
         {v.isHost
           ? v.current && (
               <button className="pill ink" disabled={!!countdownEndsAt} onClick={() => send('COUNTDOWN')}>
-                <Icon name="play" /> {countdownEndsAt ? 'Here we go' : 'Start the music'}
+                <Icon name="play" /> {countdownEndsAt ? 'Here we go' : room.startsAt ? 'Start it now instead' : 'Start the music'}
               </button>
             )
-          : <p>The host starts the music</p>}
+          : <p>{room.startsAt ? 'The music starts by itself. Stay here.' : 'The host starts the music'}</p>}
+        {v.isHost && !countdownEndsAt && (
+          <button className="quiet" onClick={() => open('time')}>
+            {room.startsAt ? 'Change the time' : 'Start at a set time'}
+          </button>
+        )}
       </div>
     </section>
+  )
+}
+
+/** The wait for a set time, counted on the server's clock so every screen shows the same second. */
+function StartsIn({ room, clock, onClick }) {
+  const [left, setLeft] = useState(() => room.startsAt - clock.now())
+  useEffect(() => {
+    const t = setInterval(() => setLeft(room.startsAt - clock.now()), 100)
+    return () => clearInterval(t)
+  }, [room.startsAt, clock])
+  const text = countdownText(left)
+  if (text.length < 3)
+    return (
+      <strong key={text} className="count pop" style={{ '--w': 130 }}>
+        {text}
+      </strong>
+    )
+  const at = new Date(room.startsAt)
+  return (
+    <button className="code wait" onClick={onClick} aria-label={`Starts in ${text}. Invite people`}>
+      <b>{text}</b>
+      <span>{startsYear(at) ? `to ${at.getFullYear()}` : `until ${at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`}</span>
+      <span>{room.id}. Tap to invite</span>
+    </button>
+  )
+}
+
+/** The host picks when the music starts by itself. */
+function StartTime({ room, act, party, onClose }) {
+  const [time, setTime] = useState('')
+  const [now] = useState(() => new Date())
+  const day = (add, h = 0, m = 0) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + add, h, m)
+  const midnight = day(1)
+  const newYear = newYearAhead(now) || (startsYear(midnight) ? midnight : null)
+  const set = async (at) => (await act(() => party.send('SCHEDULE', { at: at && at.getTime() }))) && onClose()
+  const pick = (e) => {
+    e.preventDefault()
+    const [h, m] = time.split(':').map(Number)
+    const today = day(0, h, m)
+    set(today > new Date() ? today : day(1, h, m))
+  }
+  return (
+    <Panel title="When does it start?" onClose={onClose}>
+      <p className="soft">The first song starts by itself, at that exact second, on every screen that has the party open.</p>
+      <div className="stack">
+        {newYear && (
+          <button className="pill gold" onClick={() => set(newYear)}>
+            As {newYear.getFullYear()} begins
+          </button>
+        )}
+        {(!newYear || newYear - midnight > 0) && (
+          <button className={newYear ? 'pill dark' : 'pill gold'} onClick={() => set(midnight)}>
+            At midnight{newYear ? ' tonight' : ''}
+          </button>
+        )}
+        <form className="pick-time" onSubmit={pick}>
+          <input type="time" required value={time} onChange={(e) => setTime(e.target.value)} aria-label="Start time" />
+          <button className="pill dark">Set this time</button>
+        </form>
+        {room.startsAt && (
+          <button className="pill dark" onClick={() => set(null)}>
+            No set time
+          </button>
+        )}
+      </div>
+    </Panel>
   )
 }
 
@@ -419,7 +494,7 @@ function Invite({ room, onClose, say }) {
   }, [link])
   const share = async () => {
     try {
-      if (navigator.share) await navigator.share({ text: 'Listen with me on Sync Music. Same song, same second.', url: link })
+      if (navigator.share) await navigator.share({ text: room.startsAt && startsYear(new Date(room.startsAt)) ? 'Let’s start the new year on the same song, at the same second. Be here before 12.' : 'Listen with me on Sync Music. Same song, same second.', url: link })
       else {
         await navigator.clipboard.writeText(link)
         say('Link copied')

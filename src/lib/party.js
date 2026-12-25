@@ -1,8 +1,9 @@
 import { io } from 'socket.io-client'
 import { EARNED, hasFace } from './cast.js'
+import { startsYear } from './season.js'
 import { ServerClock } from './sync.js'
 
-export const SERVER = (import.meta.env?.VITE_SERVER_URL || 'https://sync-music-server.onrender.com').replace(/\/$/, '')
+export const SERVER = (import.meta.env?.VITE_SERVER_URL || 'https://sync-music-api.yellowmeadow-dd4d2683.centralindia.azurecontainerapps.io').replace(/\/$/, '')
 
 export class CommandError extends Error {
   constructor(code, message) {
@@ -91,6 +92,13 @@ export class Party {
   #react(emoji, uid) {
     this.#reactions.forEach((f) => f(emoji, uid))
   }
+  /** A year just began, right on the beat: everyone jumps and the room fills up. */
+  #celebrate(left = 36) {
+    if (!left || !this.state.room) return
+    const people = this.state.room.members
+    this.#react(['🎆', '🎉', '🥂', '✨'][left % 4], people[left % people.length]?.userId)
+    this.#later('celebrate', 220, () => this.#celebrate(left - 1))
+  }
   #say(line) {
     if (this.state.room) this.#set({ chat: [...this.state.chat, line].slice(-200) })
   }
@@ -113,6 +121,7 @@ export class Party {
     if (!room || phase !== 'live' || p.rev <= room.rev) return
     if (p.rev > room.rev + 1) return void this.send('RESYNC').catch(() => {})
     const next = { ...room, ...p }
+    if (room.startsAt && next.playback.isPlaying && startsYear(new Date(room.startsAt))) this.#celebrate()
     this.#set(next.playback.isPlaying ? { room: next, countdownEndsAt: null } : { room: next })
   }
   #finish(phase, message, recap = null) {

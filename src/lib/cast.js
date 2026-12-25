@@ -9,9 +9,10 @@ export const FACES = Object.keys(NAMES)
 /** Faces you have to earn: { emoji: ['friends' or 'weeks', how many] }. */
 export const EARNED = Object.fromEntries(Object.entries(data.earned).map(([name, need]) => [data.emoji[name], need]))
 export const OPEN = FACES.filter((f) => !EARNED[f])
-export const hasFace = (me, face) => !EARNED[face] || (EARNED[face][0] === 'friends' ? me.friends : me.best) >= EARNED[face][1]
+export const hasFace = (me, face) => !EARNED[face] || ({ friends: me.friends, newYear: me.newYear || 0 }[EARNED[face][0]] ?? me.best) >= EARNED[face][1]
 export function howToEarn(face) {
   const [what, n] = EARNED[face]
+  if (what === 'newYear') return 'hear a song with friends as the new year begins'
   if (what === 'weeks') return `party ${n} weeks in a row`
   return n === 1 ? 'bring a friend to a party' : `bring ${n} friends`
 }
