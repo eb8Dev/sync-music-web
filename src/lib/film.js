@@ -51,7 +51,7 @@ class Film {
   #scene(ctx, scene, t) {
     const { recap, crowd } = this
     const at = t - CUTS[scene]
-    ctx.fillStyle = [this.one, INK, this.two, this.one][scene]
+    ctx.fillStyle = [this.one, '#231340', this.two, this.one][scene]
     ctx.fillRect(0, 0, W, H)
     if (scene === 0) {
       // A dark stage, so both notes show on every colour.
