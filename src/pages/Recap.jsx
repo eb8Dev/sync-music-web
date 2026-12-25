@@ -1,3 +1,5 @@
+import { useEffect, useRef, useState } from 'react'
+import { canFilm, makeFilm, SECONDS } from '../lib/film'
 import { go } from '../lib/route'
 import Character from '../ui/Character'
 import { From } from '../ui/kit'
@@ -47,25 +49,70 @@ export function RecapCard({ recap, paint }) {
   )
 }
 
-export default function Recap({ state, say }) {
-  const { recap, room, message } = state
-  const good = recap?.songs > 0
-  const share = async () => {
-    const text = `${recap.songs} songs, same second, with ${recap.people} people on Sync Music.`
+/** The clip, playing. Tap to make the file; tap again to send it, because browsers only allow sharing right after a tap. */
+function Clip({ film, video, say }) {
+  const canvas = useRef(null)
+  const [progress, setProgress] = useState(null)
+  const [file, setFile] = video
+  useEffect(() => {
+    let frame
+    const ctx = canvas.current.getContext('2d')
+    const started = performance.now()
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const draw = () => {
+      film.paint(ctx, still ? 8.5 : ((performance.now() - started) / 1000) % SECONDS)
+      if (!still) frame = requestAnimationFrame(draw)
+    }
+    if (progress === null) draw()
+    return () => cancelAnimationFrame(frame)
+  }, [film, progress])
+  const make = async () => {
+    setProgress(0)
     try {
-      if (navigator.share) await navigator.share({ text, url: window.location.origin })
-      else {
-        await navigator.clipboard.writeText(`${text} ${window.location.origin}`)
-        say('Copied')
-      }
+      setFile(await film.record(canvas.current, setProgress))
+    } catch {
+      say('Couldn’t make the video in this browser. Take a screenshot instead.')
+    }
+    setProgress(null)
+  }
+  const send = async () => {
+    try {
+      if (navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file], text: `Our party on Sync Music ${window.location.origin}` })
+      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: file.name })
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000)
+      say('Saved to your downloads')
     } catch (e) {
-      if (e.name !== 'AbortError') say('Couldn’t share it. Take a screenshot instead.')
+      if (e.name !== 'AbortError') say('Couldn’t share it. Try again.')
     }
   }
   return (
+    <>
+      <canvas ref={canvas} className="film" width={720} height={1280} role="img" aria-label="A ten second clip of your party" />
+      <button className="pill gold" onClick={file ? send : make} disabled={progress !== null}>
+        {progress !== null ? `Filming, ${Math.round(progress * 100)}%` : file ? 'Send the video' : 'Make it a video'}
+      </button>
+    </>
+  )
+}
+
+export default function Recap({ state, say }) {
+  const { recap, room, message } = state
+  const [film, setFilm] = useState(null)
+  const video = useState(null)
+  const theme = room.themeIndex
+  useEffect(() => {
+    if (!(recap?.songs > 0) || !canFilm()) return
+    let off = false
+    makeFilm(recap, theme).then((f) => !off && setFilm(f), () => {})
+    return () => (off = true)
+  }, [recap, theme])
+  return (
     <main className="center">
-      {good ? (
-        <RecapCard recap={recap} paint={room.themeIndex} />
+      {film ? (
+        <Clip film={film} video={video} say={say} />
+      ) : recap?.songs > 0 ? (
+        <RecapCard recap={recap} paint={theme} />
       ) : (
         <>
           <Character name="Duo" width={300} mood="asleep" />
@@ -73,12 +120,7 @@ export default function Recap({ state, say }) {
           <p className="soft">{message}</p>
         </>
       )}
-      {good && (
-        <button className="pill gold" onClick={share}>
-          Share it
-        </button>
-      )}
-      <button className={`pill ${good ? 'dark' : 'gold'}`} onClick={() => go('/start')}>
+      <button className={`pill ${film ? 'dark' : 'gold'}`} onClick={() => go('/start')}>
         Start another
       </button>
     </main>

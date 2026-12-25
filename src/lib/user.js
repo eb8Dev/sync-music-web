@@ -1,4 +1,4 @@
-import { FACES, faceFor } from './cast'
+import { faceFor, OPEN } from './cast'
 
 function read(key) {
   try {
@@ -25,7 +25,7 @@ function makeId() {
 const user = {
   id: read('userId') || makeId(),
   name: read('name') || '',
-  face: faceFor(read('face') || FACES[Math.floor(Math.random() * FACES.length)]),
+  face: faceFor(read('face') || OPEN[Math.floor(Math.random() * OPEN.length)]),
 }
 export const getUser = () => user
 export function saveUser(name, face) {

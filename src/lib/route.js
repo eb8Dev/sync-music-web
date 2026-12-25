@@ -12,6 +12,9 @@ export function go(to, { replace = false } = {}) {
   tell()
 }
 
+/** Who sent the link this page was opened with, by their public id. */
+export const inviter = () => window.location.search.match(/[?&]f=([0-9a-f]{16})(?:&|$)/)?.[1]
+
 /** Finds a party code in a bare code or an invite link. */
 export function parseCode(input) {
   const text = input.trim()

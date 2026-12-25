@@ -1,4 +1,5 @@
 import { io } from 'socket.io-client'
+import { EARNED, hasFace } from './cast.js'
 import { ServerClock } from './sync.js'
 
 export const SERVER = (import.meta.env?.VITE_SERVER_URL || 'https://sync-music-server.onrender.com').replace(/\/$/, '')
@@ -14,7 +15,7 @@ const blank = { phase: 'none', room: null, chat: [], message: null, recap: null,
 
 /** One party, held outside React. The server owns the state; this keeps a copy and sends commands. */
 export class Party {
-  state = blank
+  state = { ...blank, me: { friends: 0, weeks: 0, best: 0 }, crews: [], earned: null }
   clock = new ServerClock()
   #listeners = new Set()
   #reactions = new Set()
@@ -29,6 +30,7 @@ export class Party {
     on('connect', () => {
       this.clock.reset()
       this.#ping()
+      this.hello()
       if (this.state.room && ['live', 'reconnecting'].includes(this.state.phase)) this.#rejoin(this.state.room.id)
     })
     on('disconnect', () => this.state.phase === 'live' && this.#set({ phase: 'reconnecting' }))
@@ -44,6 +46,7 @@ export class Party {
       this.#set({ countdownEndsAt: this.clock.now() + ms })
       this.#later('countdown', ms + 1500, () => this.#set({ countdownEndsAt: null }))
     })
+    on('PROGRESS', (p) => this.#progress(p))
     on('REVEAL', (reveal) => {
       this.#set({ reveal })
       this.#later('reveal', 6000, () => this.#set({ reveal: null }))
@@ -64,6 +67,23 @@ export class Party {
     this.state = { ...this.state, ...change }
     this.#listeners.forEach((f) => f())
   }
+  #progress(me) {
+    const before = this.state.me
+    const known = this.state.known
+    const face = known && Object.keys(EARNED).find((f) => !hasFace(before, f) && hasFace(me, f))
+    this.#set({ me, known: true, ...(face && { earned: face }) })
+  }
+  /** Gets crews and progress. The page works without them. */
+  hello = async () => {
+    try {
+      const { progress, crews } = await this.#emit('HELLO', { userId: this.identity().userId })
+      this.#progress(progress)
+      this.#set({ crews })
+    } catch {
+      // The next connection tries again.
+    }
+  }
+  gotIt = () => this.#set({ earned: null })
   #later(name, ms, f) {
     clearTimeout(this.#timers[name])
     this.#timers[name] = setTimeout(f, ms)
@@ -98,7 +118,8 @@ export class Party {
   #finish(phase, message, recap = null) {
     if (!this.state.room) return
     this.#set({ ...blank, phase, room: this.state.room, message, recap })
-    this.socket.disconnect()
+    // After a proper end, stay a while: the last song may have earned them something.
+    if (phase !== 'ended') this.socket.disconnect()
   }
 
   // ---- Talking to the server ----
@@ -172,8 +193,9 @@ export class Party {
   warmUp = () => {
     if (!this.socket.active) this.socket.connect()
   }
-  create = (name) => this.#enter('CREATE_PARTY', { name })
-  join = (partyId) => this.#enter('JOIN_PARTY', { partyId })
+  create = (name, crewId) => this.#enter('CREATE_PARTY', { name, crewId })
+  /** `from` is whoever sent the link. */
+  join = (partyId, from) => this.#enter('JOIN_PARTY', { partyId, from })
   leave = () => {
     this.#attempt++
     if (this.socket.connected) this.socket.emit('LEAVE_PARTY', {})

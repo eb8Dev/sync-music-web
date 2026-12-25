@@ -1,11 +1,11 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { go } from '../lib/route'
+import { go, inviter } from '../lib/route'
 import { getUser, saveUser } from '../lib/user'
-import { FACES, nameFor } from '../lib/cast'
+import { FACES, hasFace, howToEarn, nameFor } from '../lib/cast'
 import Character from '../ui/Character'
 import { Party, preview } from '../lib/party'
 import { useToast } from '../ui/use'
-import { Toast } from '../ui/kit'
+import { Panel, People, Toast } from '../ui/kit'
 import Loop from '../ui/Loop'
 import Recap from './Recap'
 import Room from './Room'
@@ -50,16 +50,35 @@ export default function PartyPage({ code }) {
         </button>
       </main>
     )
-  else page = <Door code={code} party={party} busy={phase === 'joining'} act={act} />
+  else page = <Door code={code} party={party} me={state.me} crews={state.crews} busy={phase === 'joining'} act={act} />
   return (
     <>
       {page}
+      {state.earned && (
+        <Panel title={`${nameFor(state.earned)} is yours`} onClose={party.gotIt}>
+          <div className="earned">
+            <Character name={nameFor(state.earned)} width={240} mood="dancing" />
+          </div>
+          <button
+            className="pill gold"
+            onClick={() => {
+              saveUser(getUser().name, state.earned)
+              party.gotIt()
+              say(`You’re ${nameFor(state.earned)} from the next party on`)
+            }}
+          >
+            Be {nameFor(state.earned)}
+          </button>
+        </Panel>
+      )}
       <Toast toast={toast} />
     </>
   )
 }
 
-function Door({ code, party, busy, act }) {
+function Door({ code, party, me, crews, busy, act }) {
+  const [from] = useState(inviter)
+  const [hint, setHint] = useState(null)
   const [name, setName] = useState(getUser().name)
   const [face, setFace] = useState(getUser().face)
   const [info, setInfo] = useState(null)
@@ -96,12 +115,15 @@ function Door({ code, party, busy, act }) {
       </main>
     )
 
-  const enter = (e) => {
-    e.preventDefault()
+  const start = (run) => {
     const clean = name.trim()
     if (!clean || busy) return
-    saveUser(clean, face)
-    act(() => (code ? party.join(code) : party.create(`${clean}'s party`)))
+    saveUser(clean, hasFace(me, face) ? face : FACES[0])
+    act(run)
+  }
+  const enter = (e) => {
+    e.preventDefault()
+    start(() => (code ? party.join(code, from) : party.create(`${name.trim()}'s party`)))
   }
   const android = /Android/i.test(navigator.userAgent)
   return (
@@ -123,16 +145,39 @@ function Door({ code, party, busy, act }) {
           </Loop>
         </div>
         <div className="faces" role="radiogroup" aria-label="Your face">
-          {FACES.map((f) => (
-            <button type="button" key={f} role="radio" aria-checked={f === face} aria-label={nameFor(f)} className="face-pick" onClick={() => setFace(f)}>
-              <Character name={nameFor(f)} width={90} />
-            </button>
-          ))}
+          {FACES.map((f) => {
+            const open = hasFace(me, f)
+            const label = open ? nameFor(f) : `${nameFor(f)}, locked: ${howToEarn(f)}`
+            const pick = () => {
+              setHint(open ? null : f)
+              if (open) setFace(f)
+            }
+            return (
+              <button type="button" key={f} role="radio" aria-checked={f === face} aria-label={label} className={open ? 'face-pick' : 'face-pick locked'} onClick={pick}>
+                <Character name={nameFor(f)} width={90} still={!open} />
+              </button>
+            )
+          })}
         </div>
+        {hint && (
+          <p aria-live="polite">
+            To get {nameFor(hint)}: {howToEarn(hint)}.
+          </p>
+        )}
         <input value={name} onChange={(e) => setName(e.target.value)} maxLength={20} placeholder="Your name" aria-label="Your name" autoComplete="nickname" />
         <button className="pill ink" disabled={!name.trim() || busy}>
           {busy ? 'Getting you in' : code ? 'Get in' : 'Let’s go'}
         </button>
+        {!code &&
+          crews.map((c) => (
+            <button type="button" key={c.id} className="crew" disabled={!name.trim() || busy} onClick={() => start(() => (c.live ? party.join(c.live) : party.create(c.name, c.id)))}>
+              <People faces={c.members.map((m) => m.avatar)} ring="var(--plum)" />
+              <span className="grow">
+                <b>{c.name}</b>
+                <small>{c.live ? 'On right now. Hop in' : 'Start one and call them in'}</small>
+              </span>
+            </button>
+          ))}
         {slow && <p>The server was napping. Waking it can take up to a minute.</p>}
         {code && android && (
           <a className="quiet" href={`intent://join/${code}#Intent;scheme=syncmusic;package=com.eb.sync_music;S.browser_fallback_url=${encodeURIComponent(PLAY)};end`}>

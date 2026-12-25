@@ -60,15 +60,16 @@ export default function Room({ party, state, act, say }) {
           <ul className="list">
             {room.members.map((m) => (
               <li key={m.id}>
-                <Face of={m.avatar} size={48} color={m.userId === room.you ? 'var(--blue)' : undefined} mood={room.playback.isPlaying ? 'dancing' : 'idle'} />
+                <Face of={m.avatar} size={48} color={m.userId === room.you ? 'var(--blue)' : undefined} mood={m.away ? 'asleep' : room.playback.isPlaying ? 'dancing' : 'idle'} />
                 <span className="grow">
                   <b>{m.username}</b>
-                  <small>{[m.userId === room.you && 'You', m.isHost && 'Host'].filter(Boolean).join(', ')}</small>
+                  <small>{[m.userId === room.you && 'You', m.isHost && 'Host', m.away && 'Stepped out'].filter(Boolean).join(', ')}</small>
                 </span>
                 {v.isHost && !m.isHost && <Round icon="close" label={`Remove ${m.username}`} className="clear" onClick={() => send('KICK_USER', { targetId: m.id })} />}
               </li>
             ))}
           </ul>
+          <CrewCard room={room} send={send} />
         </Panel>
       )}
       {panel === 'rules' && <Rules room={room} isHost={v.isHost} send={send} onClose={close} />}
@@ -177,7 +178,7 @@ function Crowd({ people, onReaction, mood }) {
     <div className="crowd" aria-hidden="true">
       {people.slice(0, 12).map((m) => (
         <span key={m.userId} className="pop">
-          <Character name={nameFor(m.avatar)} width={84} mood={mood} hype={hype[m.userId]} />
+          <Character name={nameFor(m.avatar)} width={84} mood={m.away ? 'asleep' : mood} hype={hype[m.userId]} />
         </span>
       ))}
     </div>
@@ -406,7 +407,7 @@ function Chat({ party, chat, you, act }) {
 // ---- Panels ----
 
 function Invite({ room, onClose, say }) {
-  const link = `${window.location.origin}/j/${room.id}`
+  const link = `${window.location.origin}/j/${room.id}?f=${room.you}`
   const qr = useMemo(() => {
     const code = qrcode(0, 'M')
     code.addData(link)
@@ -439,6 +440,35 @@ function Invite({ room, onClose, say }) {
         <Icon name="invite" /> {navigator.share ? 'Send the link' : 'Copy the link'}
       </button>
     </Panel>
+  )
+}
+
+/** Keep this group for next time, or join the crew someone made. */
+function CrewCard({ room, send }) {
+  const { crew, you, members } = room
+  const [name, setName] = useState(room.name)
+  if (!crew && members.length < 2) return null
+  if (crew?.members.includes(you))
+    return (
+      <div className="card crew-card in">
+        <h3>{crew.name}</h3>
+        <p>You’re in this crew. Find it under Start a party.</p>
+      </div>
+    )
+  return (
+    <form
+      className="card crew-card gold"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (crew) send('JOIN_CREW')
+        else if (name.trim()) send('SAVE_CREW', { name: name.trim() })
+      }}
+    >
+      <h3>{crew ? `Join ${crew.name}` : 'Good crowd?'}</h3>
+      <p>{crew ? 'It shows up under Start a party. Leave whenever.' : 'Keep it as a crew. Next time, one tap calls everyone in.'}</p>
+      {!crew && <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} aria-label="Crew name" />}
+      <button className="pill ink">{crew ? 'Count me in' : 'Make it a crew'}</button>
+    </form>
   )
 }
 

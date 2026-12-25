@@ -8,7 +8,7 @@ const source = readFileSync(new URL('../src/lib/cast.js', import.meta.url), 'utf
 const { FACES, nameFor } = await import(`data:text/javascript,${encodeURIComponent(source)}`)
 
 test('old emoji map to the same characters as in the app', () => {
-  assert.equal(FACES.length, 12)
+  assert.equal(FACES.length, 16)
   assert.equal(nameFor('🐸'), 'Frog')
   // The app picks the same ones: see test/character_test.dart there.
   assert.deepEqual(['🎸', '🎹', '🕶️', '👑', '👤'].map(nameFor), ['Disco', 'Boo', 'Boo', 'Cherry', 'Beat'])
