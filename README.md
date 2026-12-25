@@ -1,16 +1,20 @@
-# React + Vite
+# Sync Music on the web
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The landing page, and the party itself in a browser. An invite link (`/j/CODE`) opens straight into the party, on any phone or laptop, with nothing to install.
 
-Currently, two official plugins are available:
+    npm install
+    cp .env.example .env   # points at a local server
+    npm run dev
+    npm test
+    npm run build          # static files in dist/
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Every path must serve `index.html`. `vercel.json` and `public/_redirects` handle that on Vercel, Netlify and Cloudflare Pages.
 
-## React Compiler
+After deploying, set `WEB_APP_URL` on the server to this site's address. Invite links from the app then open here.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+| Path | What it does |
+|---|---|
+| `src/lib/party.js` | The party: connection, state from the server, commands. No React. |
+| `src/lib/sync.js` | Server clock and drift correction. Same logic as `lib/core` in the app; change both together. |
+| `src/ui` | The loop, the string, reactions, the YouTube player. |
+| `src/pages` | Landing, door, room, recap. |

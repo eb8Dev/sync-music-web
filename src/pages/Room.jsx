@@ -1,0 +1,526 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import qrcode from 'qrcode-generator'
+import { go } from '../lib/route'
+import { lookup, positionAt, search, view } from '../lib/party'
+import { time } from '../ui/use'
+import { Face, Icon, Panel, People, Reactions, Round } from '../ui/kit'
+import Loop from '../ui/Loop'
+import Player from '../ui/Player'
+import StringBar from '../ui/StringBar'
+
+const PAINTS = ['#3ba0ff', '#ff5c97', '#b9e53c', '#ffb627', '#a982ff']
+const PAINT_NAMES = ['Blue', 'Pink', 'Lime', 'Gold', 'Violet']
+const EMOJIS = ['🔥', '❤️', '😭', '💀', '🕺', '🗣️']
+const thumb = (track) => `https://i.ytimg.com/vi/${track.videoId}/mqdefault.jpg`
+
+export default function Room({ party, state, act, say }) {
+  const { room, phase } = state
+  const v = view(room)
+  const [panel, setPanel] = useState(null)
+  const [player, setPlayer] = useState({})
+  const resume = useRef(() => {})
+  const onStatus = useCallback((s) => setPlayer(s), [])
+  const send = (event, data) => act(() => party.send(event, data))
+  const ring = PAINTS[room.themeIndex]
+  const close = () => setPanel(null)
+
+  return (
+    <main className={v.inLobby ? 'room in-lobby' : 'room'} data-paint={room.themeIndex}>
+      <header className="bar">
+        <Round icon="leave" label="Leave party" className="clear" onClick={() => setPanel('leave')} />
+        <h1>{room.name}</h1>
+        <button className="bare" onClick={() => setPanel('people')} aria-label={`${room.members.length} people here. See who`}>
+          <People faces={room.members.map((m) => m.avatar)} ring={ring} />
+        </button>
+        <Round icon="invite" label="Invite people" onClick={() => setPanel('invite')} />
+        <Round icon="dots" label="Party settings" className="clear" onClick={() => setPanel('rules')} />
+      </header>
+
+      {v.inLobby ? (
+        <Lobby party={party} state={state} v={v} send={send} open={setPanel} />
+      ) : (
+        <>
+          <section className="stage">
+            <div className="video">
+              <Player party={party} room={room} onStatus={onStatus} resumeRef={resume} />
+              {!v.current && <p className="video-empty">That’s the queue. Who’s next?</p>}
+            </div>
+            <NowPlaying party={party} room={room} v={v} player={player} offline={phase === 'reconnecting'} send={send} onResume={() => resume.current()} />
+          </section>
+          <Side party={party} state={state} v={v} send={send} act={act} open={setPanel} />
+        </>
+      )}
+
+      {panel === 'invite' && <Invite room={room} onClose={close} say={say} />}
+      {panel === 'add' && <AddSong party={party} act={act} onClose={close} />}
+      {panel === 'people' && (
+        <Panel title="Who’s here" onClose={close}>
+          <ul className="list">
+            {room.members.map((m) => (
+              <li key={m.id}>
+                <Face color={m.userId === room.you ? 'var(--blue)' : undefined}>{m.avatar}</Face>
+                <span className="grow">
+                  <b>{m.username}</b>
+                  <small>{[m.userId === room.you && 'You', m.isHost && 'Host'].filter(Boolean).join(', ')}</small>
+                </span>
+                {v.isHost && !m.isHost && <Round icon="close" label={`Remove ${m.username}`} className="clear" onClick={() => send('KICK_USER', { targetId: m.id })} />}
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
+      {panel === 'rules' && <Rules room={room} isHost={v.isHost} send={send} onClose={close} />}
+      {panel === 'leave' && (
+        <Panel title="Heading out?" onClose={close}>
+          <p className="soft">
+            {v.isHost ? 'It’s your party. End it to get everyone the recap, or slip out and let the queue play on.' : 'The party goes on. The link still works if you want back in.'}
+          </p>
+          <div className="stack">
+            {v.isHost && (
+              <button className="pill pink" onClick={() => send('END_PARTY')}>
+                End party for everyone
+              </button>
+            )}
+            <button
+              className={v.isHost ? 'pill dark' : 'pill pink'}
+              onClick={() => {
+                party.leave()
+                go('/')
+              }}
+            >
+              {v.isHost ? 'Just leave' : 'Leave'}
+            </button>
+            <button className="pill dark" onClick={close}>
+              Stay
+            </button>
+          </div>
+        </Panel>
+      )}
+    </main>
+  )
+}
+
+// ---- Lobby ----
+
+function Lobby({ party, state, v, send, open }) {
+  const { room, countdownEndsAt } = state
+  const people = room.members.slice(0, 12)
+  return (
+    <section className="lobby">
+      <div className="ring">
+        <Loop size={320} stroke={27} kick={room.members.length} mood={countdownEndsAt ? 'busy' : 'idle'} a="#150a26" b="#f7f2ff" />
+        {people.map((m, i) => (
+          <span key={m.userId} className="seat" style={{ '--turn': `${(i * 360) / people.length - 90}deg` }} title={m.username}>
+            <Face size={62} className="pop" ring={PAINTS[room.themeIndex]} color={m.userId === room.you ? (room.themeIndex === 0 ? 'var(--gold)' : 'var(--blue)') : 'var(--plum)'}>
+              {m.avatar}
+            </Face>
+          </span>
+        ))}
+        {countdownEndsAt ? (
+          <Countdown endsAt={countdownEndsAt} clock={party.clock} />
+        ) : (
+          <button className="code" onClick={() => open('invite')} aria-label={`Party code ${[...room.id].join(' ')}. Invite people`}>
+            <b>{room.id}</b>
+            <span>Tap to invite</span>
+          </button>
+        )}
+      </div>
+      <div className="lobby-do">
+        {v.current && (
+          <div className="first">
+            <img src={thumb(v.current)} alt="" />
+            <span className="grow">
+              <b>{v.current.title}</b>
+              <small>{room.queue.length === 1 ? 'Up first' : `Up first, then ${room.queue.length - 1} more`}</small>
+            </span>
+          </div>
+        )}
+        {v.canAdd && (
+          <button className={v.current && v.isHost ? 'pill white' : 'pill ink'} onClick={() => open('add')}>
+            <Icon name="plus" /> {v.current ? 'Add songs' : 'Add the first song'}
+          </button>
+        )}
+        {v.isHost
+          ? v.current && (
+              <button className="pill ink" disabled={!!countdownEndsAt} onClick={() => send('COUNTDOWN')}>
+                <Icon name="play" /> {countdownEndsAt ? 'Here we go' : 'Start the music'}
+              </button>
+            )
+          : <p>The host starts the music</p>}
+      </div>
+    </section>
+  )
+}
+
+function Countdown({ endsAt, clock }) {
+  const [left, setLeft] = useState(3)
+  useEffect(() => {
+    const tick = () => setLeft(Math.max(0, Math.ceil((endsAt - clock.now()) / 1000)))
+    tick()
+    const t = setInterval(tick, 60)
+    return () => clearInterval(t)
+  }, [endsAt, clock])
+  return (
+    <strong key={left} className="count pop" style={{ '--w': 90 + (3 - Math.min(3, left)) * 20 }}>
+      {left || 'Go'}
+    </strong>
+  )
+}
+
+// ---- Now playing ----
+
+function NowPlaying({ party, room, v, player, offline, send, onResume }) {
+  const track = v.current
+  const duration = player.duration || track?.durationMs || 0
+  const position = () => positionAt(room.playback, party.clock.now())
+  const { isPlaying, currentIndex } = room.playback
+  const [text, mood] = offline
+    ? ['Reconnecting', 'busy']
+    : player.failed
+      ? ['Can’t play here', 'idle']
+      : player.stuck
+        ? ['Tap to play', 'idle']
+        : !isPlaying
+          ? ['Paused', 'synced']
+          : player.inSync
+            ? ['In sync', 'synced']
+            : ['Syncing', 'busy']
+  return (
+    <div className="now">
+      <div className="now-top">
+        <div className="grow">
+          <h2>{track?.title || 'Queue is empty'}</h2>
+          <p>{!track ? 'Add something to keep it going' : track.mystery ? 'Who queued this?' : `From ${track.addedBy}`}</p>
+        </div>
+        {track && (
+          <button className={player.stuck ? 'badge stuck' : 'badge'} disabled={!player.stuck} onClick={onResume} aria-live="polite">
+            <Loop size={22} stroke={3.6} mood={mood} /> {text}
+          </button>
+        )}
+      </div>
+      {track && (
+        <>
+          <StringBar position={position} duration={duration} playing={isPlaying} onReaction={party.onReaction} onSeek={v.canControl ? (ms) => send('SEEK', { position: ms / 1000 }) : undefined} />
+          <Times position={position} duration={duration} />
+          {v.canControl ? (
+            <div className="controls">
+              <Round icon="prev" label="Previous song" className="tint" disabled={!currentIndex} onClick={() => send('CHANGE_INDEX', { newIndex: currentIndex - 1 })} />
+              <button className="pill ink" aria-label={isPlaying ? 'Pause for everyone' : 'Play for everyone'} onClick={() => send(isPlaying ? 'PAUSE' : 'PLAY')}>
+                <Icon name={isPlaying ? 'pause' : 'play'} size={30} />
+              </button>
+              <Round icon="next" label="Next song" className="tint" disabled={currentIndex + 1 >= room.queue.length} onClick={() => send('CHANGE_INDEX', { newIndex: currentIndex + 1 })} />
+            </div>
+          ) : (
+            <Vote room={room} send={send} />
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+
+function Times({ position, duration }) {
+  const [, tick] = useState(0)
+  useEffect(() => {
+    const t = setInterval(() => tick((n) => n + 1), 1000)
+    return () => clearInterval(t)
+  }, [])
+  const at = position()
+  return (
+    <div className="times" aria-hidden="true">
+      <span>{time(duration ? Math.min(at, duration) : at)}</span>
+      <span>{duration ? time(duration) : ''}</span>
+    </div>
+  )
+}
+
+function Vote({ room, send }) {
+  const { enabled, votes, required, voters } = room.votes
+  if (!enabled) return <p className="note">{room.hostPresent ? 'The host is on the controls' : 'The host stepped out. The queue plays on.'}</p>
+  const voted = voters.includes(room.you)
+  return (
+    <button className="pill ink vote" disabled={voted} onClick={() => send('VOTE_SKIP')} style={{ '--fill': Math.min(1, votes / Math.max(1, required)) }}>
+      <span>{voted ? `You voted. ${required - votes} more to skip` : `Vote to skip ${votes}/${required}`}</span>
+    </button>
+  )
+}
+
+// ---- Queue and chat ----
+
+function Side({ party, state, v, send, act, open }) {
+  const { room, chat } = state
+  const [tab, setTab] = useState(room.mode === 'movie' ? 'chat' : 'queue')
+  const lines = chat.filter((l) => l.uid).length
+  const [seen, setSeen] = useState(lines)
+  if (tab === 'chat' && seen !== lines) setSeen(lines)
+  const unread = Math.max(0, lines - seen)
+  return (
+    <section className="side">
+      <div className="tabs" role="tablist">
+        <button role="tab" aria-selected={tab === 'queue'} onClick={() => setTab('queue')}>
+          Up next
+        </button>
+        <button role="tab" aria-selected={tab === 'chat'} onClick={() => setTab('chat')}>
+          Chat {unread > 0 && <i>{unread}</i>}
+        </button>
+      </div>
+      {tab === 'queue' ? <Queue party={party} state={state} v={v} send={send} act={act} open={open} /> : <Chat party={party} chat={chat} you={room.you} act={act} />}
+      <div className="react">
+        {EMOJIS.map((e) => (
+          <button key={e} onClick={() => party.react(e)} aria-label={`React ${e}`}>
+            {e}
+          </button>
+        ))}
+      </div>
+      <Reactions onReaction={party.onReaction} />
+    </section>
+  )
+}
+
+const ROW = 68
+
+function Queue({ party, state, v, send, act, open }) {
+  const { room, reveal, guess } = state
+  const { current, upcoming } = v
+  const others = room.members.filter((m) => m.userId !== room.you)
+  const mine = guess?.trackId === current?.id ? guess?.uid : null
+  return (
+    <>
+      <div className="scroll">
+        {current?.mystery && others.length > 0 && (
+          <div className="card violet">
+            <h3>Who queued this?</h3>
+            <div className="guesses">
+              {others.map((m) => (
+                <button key={m.userId} aria-pressed={mine === m.userId} onClick={() => act(() => party.guess(current.id, m.userId))}>
+                  <Face size={52} color={mine === m.userId ? 'var(--gold)' : 'var(--ink)'}>
+                    {m.avatar}
+                  </Face>
+                  <span>{m.username}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {reveal && (
+          <div className="card gold pop">
+            <h3>It was {reveal.addedBy}</h3>
+            <p>{reveal.winners.length ? `${reveal.winners.join(', ')} called it.` : 'Nobody called it.'}</p>
+          </div>
+        )}
+        {room.settings.fairQueue && upcoming.length > 0 && <p className="hint">Pass the aux is on. Everyone gets a turn.</p>}
+        {!upcoming.length && <p className="hint">{v.canAdd ? 'Nothing lined up. Your pick.' : 'Nothing lined up. The host picks the songs.'}</p>}
+        <ol className="queue" style={{ height: upcoming.length * ROW }}>
+          {[...upcoming.entries()]
+            // A steady DOM order lets rows glide to their new place instead of jumping.
+            .sort(([, a], [, b]) => (a.id < b.id ? -1 : 1))
+            .map(([i, t]) => {
+              const voted = t.voters.includes(room.you)
+              return (
+                <li key={t.id} style={{ transform: `translateY(${i * ROW}px)` }}>
+                  <img src={thumb(t)} alt="" loading="lazy" />
+                  <span className="grow">
+                    <b>{t.title}</b>
+                    <small>
+                      {t.addedBy}
+                      {t.durationMs ? `, ${time(t.durationMs)}` : ''}
+                    </small>
+                  </span>
+                  {(v.isHost || t.addedByUid === room.you) && <Round icon="close" label={`Remove ${t.title}`} className="clear small" onClick={() => send('REMOVE_TRACK', { trackId: t.id })} />}
+                  <button className="bump" aria-pressed={voted} aria-label={`Bump up ${t.title}. ${t.voters.length} votes`} onClick={() => send('UPVOTE_TRACK', { trackId: t.id })}>
+                    <Icon name="up" size={18} /> {t.voters.length || ''}
+                  </button>
+                </li>
+              )
+            })}
+        </ol>
+      </div>
+      {v.canAdd && (
+        <button className="pill gold add" onClick={() => open('add')}>
+          <Icon name="plus" /> Add songs
+        </button>
+      )}
+    </>
+  )
+}
+
+function Chat({ party, chat, you, act }) {
+  const [text, setText] = useState('')
+  const log = useRef(null)
+  useEffect(() => {
+    // Only the chat scrolls, never the page around it.
+    if (log.current) log.current.scrollTop = log.current.scrollHeight
+  }, [chat.length])
+  const send = async (e) => {
+    e.preventDefault()
+    const message = text.trim()
+    if (!message) return
+    setText('')
+    if (!(await act(() => party.send('SEND_MESSAGE', { message })))) setText((now) => now || message)
+  }
+  return (
+    <>
+      <div className="scroll chat" role="log" ref={log}>
+        {!chat.length && <p className="hint">Say something</p>}
+        {chat.map((l, i) =>
+          l.uid ? (
+            <div key={l.id} className={l.uid === you ? 'line mine' : 'line'}>
+              {l.uid !== you && chat[i - 1]?.uid !== l.uid && (
+                <small>
+                  {l.avatar} {l.name}
+                </small>
+              )}
+              <p>{l.text}</p>
+            </div>
+          ) : (
+            <p key={l.id} className="event">
+              {l.text}
+            </p>
+          ),
+        )}
+      </div>
+      <form className="say" onSubmit={send}>
+        <input value={text} onChange={(e) => setText(e.target.value)} maxLength={300} placeholder="Message the party" aria-label="Message the party" />
+        <button className="round gold" aria-label="Send">
+          <Icon name="up" />
+        </button>
+      </form>
+    </>
+  )
+}
+
+// ---- Panels ----
+
+function Invite({ room, onClose, say }) {
+  const link = `${window.location.origin}/j/${room.id}`
+  const qr = useMemo(() => {
+    const code = qrcode(0, 'M')
+    code.addData(link)
+    code.make()
+    const n = code.getModuleCount()
+    const dots = []
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (code.isDark(y, x)) dots.push(`M${x} ${y}h1v1h-1z`)
+    return { n, d: dots.join('') }
+  }, [link])
+  const share = async () => {
+    try {
+      if (navigator.share) await navigator.share({ text: 'Listen with me on Sync Music. Same song, same second.', url: link })
+      else {
+        await navigator.clipboard.writeText(link)
+        say('Link copied')
+        onClose()
+      }
+    } catch (e) {
+      if (e.name !== 'AbortError') say('Copy the link from the address bar instead')
+    }
+  }
+  return (
+    <Panel title="Bring people in" onClose={onClose}>
+      <p className="soft">Works on any phone or laptop, with or without the app.</p>
+      <svg className="qr" viewBox={`-3 -3 ${qr.n + 6} ${qr.n + 6}`} role="img" aria-label="QR code to join the party" shapeRendering="crispEdges">
+        <path d={qr.d} />
+      </svg>
+      <p className="invite-code">{room.id}</p>
+      <button className="pill gold" onClick={share}>
+        <Icon name="invite" /> {navigator.share ? 'Send the link' : 'Copy the link'}
+      </button>
+    </Panel>
+  )
+}
+
+const RULES = [
+  ['fairQueue', 'Pass the aux', 'One song each, in turns. Nobody hogs the queue.'],
+  ['mystery', 'Mystery DJ', 'Hide who queued what. Everyone guesses.'],
+  ['voteSkip', 'Skip votes', 'Half the room can skip a song. Needs 3 people.'],
+  ['guestQueueing', 'Everyone can add songs', 'Turn off to pick them all yourself.'],
+  ['guestControls', 'Everyone gets the controls', 'Play, pause and skip for the whole party.'],
+]
+
+function Rules({ room, isHost, send, onClose }) {
+  return (
+    <Panel title="The rules" onClose={onClose}>
+      {!isHost && <p className="soft">The host sets these.</p>}
+      {RULES.map(([key, name, hint]) => (
+        <label className="rule" key={key}>
+          <span className="grow">
+            <b>{name}</b>
+            <small>{hint}</small>
+          </span>
+          <input type="checkbox" role="switch" checked={!!room.settings[key]} disabled={!isHost} onChange={(e) => send('UPDATE_SETTINGS', { settings: { [key]: e.target.checked } })} />
+        </label>
+      ))}
+      {isHost && (
+        <div className="rule">
+          <b className="grow">Paint the room</b>
+          {PAINTS.map((c, i) => (
+            <button key={c} className="paint" style={{ '--c': c }} aria-label={`${PAINT_NAMES[i]} room`} aria-pressed={i === room.themeIndex} onClick={() => send('CHANGE_THEME', { themeIndex: i })} />
+          ))}
+        </div>
+      )}
+    </Panel>
+  )
+}
+
+function AddSong({ party, act, onClose }) {
+  const [text, setText] = useState('')
+  const [found, setFound] = useState({ list: null, note: null })
+  const [busy, setBusy] = useState(false)
+  const [added, setAdded] = useState({})
+
+  useEffect(() => {
+    const q = text.trim()
+    let off = false
+    const timer = setTimeout(async () => {
+      if (q.length < 2) return setFound({ list: null, note: null })
+      setBusy(true)
+      const isLink = /youtu\.?be/i.test(q)
+      try {
+        const list = isLink ? [await lookup(q)] : await search(q)
+        if (!off) setFound({ list, note: list.length ? null : 'Nothing found. Try fewer words.' })
+      } catch (e) {
+        if (!off) setFound({ list: null, note: e.code === 'SEARCH_OFF' ? 'Search isn’t on yet. Paste a YouTube link instead.' : e.message })
+      }
+      if (!off) setBusy(false)
+    }, 450)
+    return () => {
+      off = true
+      clearTimeout(timer)
+    }
+  }, [text])
+
+  const add = async (s) => {
+    if (added[s.videoId]) return
+    setAdded((a) => ({ ...a, [s.videoId]: 'busy' }))
+    const ok = await act(() => party.send('ADD_TRACK', { track: { videoId: s.videoId, title: s.title, artist: s.artist || '', ...(s.durationMs ? { durationMs: s.durationMs } : {}) } }))
+    setAdded((a) => ({ ...a, [s.videoId]: ok ? 'done' : undefined }))
+  }
+  return (
+    <Panel title="Add songs" onClose={onClose}>
+      <div className="search">
+        <input value={text} onChange={(e) => setText(e.target.value)} type="search" placeholder="Song, artist or YouTube link" aria-label="Song, artist or YouTube link" autoFocus />
+        {busy && <Loop size={24} stroke={4} mood="busy" />}
+      </div>
+      {found.note && <p className="soft">{found.note}</p>}
+      <ul className="results">
+        {found.list?.map((s) => (
+          <li key={s.videoId}>
+            <button onClick={() => add(s)}>
+              <img src={thumb(s)} alt="" />
+              <span className="grow">
+                <b>{s.title}</b>
+                <small>{[s.artist, s.durationMs && time(s.durationMs)].filter(Boolean).join(', ')}</small>
+              </span>
+              {added[s.videoId] ? (
+                <Loop size={34} stroke={4} mood={added[s.videoId] === 'done' ? 'synced' : 'busy'}>
+                  {added[s.videoId] === 'done' && <Icon name="check" size={18} />}
+                </Loop>
+              ) : (
+                <Icon name="plus" size={28} />
+              )}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  )
+}
