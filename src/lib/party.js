@@ -164,11 +164,14 @@ export class Party {
         resolve()
       }
       this.socket.once('connect', done)
-      this.socket.connect()
+      this.warmUp()
     })
   }
 
-  warmUp = () => this.socket.connect()
+  /** Connecting again while the first try is opening says hello twice, and the server hangs up. */
+  warmUp = () => {
+    if (!this.socket.active) this.socket.connect()
+  }
   create = (name) => this.#enter('CREATE_PARTY', { name })
   join = (partyId) => this.#enter('JOIN_PARTY', { partyId })
   leave = () => {
