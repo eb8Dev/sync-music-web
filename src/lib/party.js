@@ -39,7 +39,7 @@ export class Party {
     on('REPLACED', () => this.#finish('kicked', 'You joined from somewhere else, so this one stopped.'))
     on('CHAT_MESSAGE', (line) => this.#say(line))
     on('INFO', (text) => this.#say({ id: `i${this.#lines++}`, text: String(text) }))
-    on('REACTION', (r) => this.#react(r.emoji))
+    on('REACTION', (r) => this.#react(r.emoji, r.uid))
     on('COUNTDOWN', ({ ms }) => {
       this.#set({ countdownEndsAt: this.clock.now() + ms })
       this.#later('countdown', ms + 1500, () => this.#set({ countdownEndsAt: null }))
@@ -68,8 +68,8 @@ export class Party {
     clearTimeout(this.#timers[name])
     this.#timers[name] = setTimeout(f, ms)
   }
-  #react(emoji) {
-    this.#reactions.forEach((f) => f(emoji))
+  #react(emoji, uid) {
+    this.#reactions.forEach((f) => f(emoji, uid))
   }
   #say(line) {
     if (this.state.room) this.#set({ chat: [...this.state.chat, line].slice(-200) })
@@ -177,7 +177,7 @@ export class Party {
     this.#set(blank)
   }
   react = (emoji) => {
-    this.#react(emoji)
+    this.#react(emoji, this.state.room?.you)
     this.send('SEND_REACTION', { emoji }).catch(() => {})
   }
   guess = async (trackId, uid) => {

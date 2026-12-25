@@ -1,6 +1,8 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { go } from '../lib/route'
-import { FACES, getUser, saveUser } from '../lib/user'
+import { getUser, saveUser } from '../lib/user'
+import { FACES, nameFor } from '../lib/cast'
+import Character from '../ui/Character'
 import { Party, preview } from '../lib/party'
 import { useToast } from '../ui/use'
 import { Toast } from '../ui/kit'
@@ -85,6 +87,7 @@ function Door({ code, party, busy, act }) {
   if (gone)
     return (
       <main className="center">
+        <Character name="Duo" width={300} mood="asleep" />
         <h1 className="big">That party’s over.</h1>
         <p className="soft">Or the code is off by a letter. Start your own and send this to whoever invited you.</p>
         <button className="pill gold" onClick={() => go('/start')}>
@@ -113,16 +116,16 @@ function Door({ code, party, busy, act }) {
               : 'Who’s joining?'}
         </p>
         <div className="door-face">
-          <Loop size={150} stroke={14} a="#150a26" b="#f7f2ff" closed="#150a26" mood={busy ? 'busy' : name.trim() ? 'synced' : 'idle'} kick={FACES.indexOf(face)}>
+          <Loop size={180} stroke={14} a="#150a26" b="#f7f2ff" closed="#150a26" mood={busy ? 'busy' : name.trim() ? 'synced' : 'idle'} kick={FACES.indexOf(face)}>
             <span key={face} className="pop">
-              {face}
+              <Character name={nameFor(face)} width={212} mood={busy || name.trim() ? 'dancing' : 'idle'} />
             </span>
           </Loop>
         </div>
         <div className="faces" role="radiogroup" aria-label="Your face">
           {FACES.map((f) => (
-            <button type="button" key={f} role="radio" aria-checked={f === face} className="face-pick" onClick={() => setFace(f)}>
-              {f}
+            <button type="button" key={f} role="radio" aria-checked={f === face} aria-label={nameFor(f)} className="face-pick" onClick={() => setFace(f)}>
+              <Character name={nameFor(f)} width={90} />
             </button>
           ))}
         </div>

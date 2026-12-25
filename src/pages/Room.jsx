@@ -3,7 +3,9 @@ import qrcode from 'qrcode-generator'
 import { go } from '../lib/route'
 import { lookup, positionAt, search, view } from '../lib/party'
 import { time } from '../ui/use'
-import { Face, Icon, Panel, People, Reactions, Round } from '../ui/kit'
+import { Face, From, Icon, Panel, People, Reactions, Round } from '../ui/kit'
+import { nameFor } from '../lib/cast'
+import Character from '../ui/Character'
 import Loop from '../ui/Loop'
 import Player from '../ui/Player'
 import StringBar from '../ui/StringBar'
@@ -30,7 +32,7 @@ export default function Room({ party, state, act, say }) {
         <Round icon="leave" label="Leave party" className="clear" onClick={() => setPanel('leave')} />
         <h1>{room.name}</h1>
         <button className="bare" onClick={() => setPanel('people')} aria-label={`${room.members.length} people here. See who`}>
-          <People faces={room.members.map((m) => m.avatar)} ring={ring} />
+          <People faces={room.members.map((m) => m.avatar)} ring={ring} mood={room.playback.isPlaying ? 'dancing' : 'idle'} />
         </button>
         <Round icon="invite" label="Invite people" onClick={() => setPanel('invite')} />
         <Round icon="dots" label="Party settings" className="clear" onClick={() => setPanel('rules')} />
@@ -58,7 +60,7 @@ export default function Room({ party, state, act, say }) {
           <ul className="list">
             {room.members.map((m) => (
               <li key={m.id}>
-                <Face color={m.userId === room.you ? 'var(--blue)' : undefined}>{m.avatar}</Face>
+                <Face of={m.avatar} size={48} color={m.userId === room.you ? 'var(--blue)' : undefined} mood={room.playback.isPlaying ? 'dancing' : 'idle'} />
                 <span className="grow">
                   <b>{m.username}</b>
                   <small>{[m.userId === room.you && 'You', m.isHost && 'Host'].filter(Boolean).join(', ')}</small>
@@ -111,9 +113,7 @@ function Lobby({ party, state, v, send, open }) {
         <Loop size={320} stroke={27} kick={room.members.length} mood={countdownEndsAt ? 'busy' : 'idle'} a="#150a26" b="#f7f2ff" />
         {people.map((m, i) => (
           <span key={m.userId} className="seat" style={{ '--turn': `${(i * 360) / people.length - 90}deg` }} title={m.username}>
-            <Face size={62} className="pop" ring={PAINTS[room.themeIndex]} color={m.userId === room.you ? (room.themeIndex === 0 ? 'var(--gold)' : 'var(--blue)') : 'var(--plum)'}>
-              {m.avatar}
-            </Face>
+            <Face size={62} className="pop" ring={PAINTS[room.themeIndex]} color={m.userId === room.you ? (room.themeIndex === 0 ? 'var(--gold)' : 'var(--blue)') : 'var(--plum)'} of={m.avatar} mood={countdownEndsAt ? 'dancing' : 'idle'} />
           </span>
         ))}
         {countdownEndsAt ? (
@@ -169,6 +169,21 @@ function Countdown({ endsAt, clock }) {
 
 // ---- Now playing ----
 
+/** Everyone, lined up along the panel. They dance while music plays and jump when they react. */
+function Crowd({ people, onReaction, mood }) {
+  const [hype, setHype] = useState({})
+  useEffect(() => onReaction((_, uid) => uid && setHype((h) => ({ ...h, [uid]: (h[uid] || 0) + 1 }))), [onReaction])
+  return (
+    <div className="crowd" aria-hidden="true">
+      {people.slice(0, 12).map((m) => (
+        <span key={m.userId} className="pop">
+          <Character name={nameFor(m.avatar)} width={84} mood={mood} hype={hype[m.userId]} />
+        </span>
+      ))}
+    </div>
+  )
+}
+
 function NowPlaying({ party, room, v, player, offline, send, onResume }) {
   const track = v.current
   const duration = player.duration || track?.durationMs || 0
@@ -190,7 +205,7 @@ function NowPlaying({ party, room, v, player, offline, send, onResume }) {
       <div className="now-top">
         <div className="grow">
           <h2>{track?.title || 'Queue is empty'}</h2>
-          <p>{!track ? 'Add something to keep it going' : track.mystery ? 'Who queued this?' : `From ${track.addedBy}`}</p>
+          <p>{!track ? 'Add something to keep it going' : track.mystery ? 'Who queued this?' : <>From <From who={track.addedBy} /></>}</p>
         </div>
         {track && (
           <button className={player.stuck ? 'badge stuck' : 'badge'} disabled={!player.stuck} onClick={onResume} aria-live="polite">
@@ -213,6 +228,7 @@ function NowPlaying({ party, room, v, player, offline, send, onResume }) {
           ) : (
             <Vote room={room} send={send} />
           )}
+          <Crowd people={room.members} onReaction={party.onReaction} mood={offline ? 'asleep' : isPlaying ? 'dancing' : 'idle'} />
         </>
       )}
     </div>
@@ -293,9 +309,7 @@ function Queue({ party, state, v, send, act, open }) {
             <div className="guesses">
               {others.map((m) => (
                 <button key={m.userId} aria-pressed={mine === m.userId} onClick={() => act(() => party.guess(current.id, m.userId))}>
-                  <Face size={52} color={mine === m.userId ? 'var(--gold)' : 'var(--ink)'}>
-                    {m.avatar}
-                  </Face>
+                  <Face size={52} color={mine === m.userId ? 'var(--gold)' : 'var(--ink)'} of={m.avatar} hype={mine === m.userId ? 1 : 0} />
                   <span>{m.username}</span>
                 </button>
               ))}
@@ -304,7 +318,7 @@ function Queue({ party, state, v, send, act, open }) {
         )}
         {reveal && (
           <div className="card gold pop">
-            <h3>It was {reveal.addedBy}</h3>
+            <h3>It was <From who={reveal.addedBy} /></h3>
             <p>{reveal.winners.length ? `${reveal.winners.join(', ')} called it.` : 'Nobody called it.'}</p>
           </div>
         )}
@@ -322,7 +336,7 @@ function Queue({ party, state, v, send, act, open }) {
                   <span className="grow">
                     <b>{t.title}</b>
                     <small>
-                      {t.addedBy}
+                      <From who={t.addedBy} />
                       {t.durationMs ? `, ${time(t.durationMs)}` : ''}
                     </small>
                   </span>
@@ -367,7 +381,7 @@ function Chat({ party, chat, you, act }) {
             <div key={l.id} className={l.uid === you ? 'line mine' : 'line'}>
               {l.uid !== you && chat[i - 1]?.uid !== l.uid && (
                 <small>
-                  {l.avatar} {l.name}
+                  <From who={`${l.avatar} ${l.name}`} />
                 </small>
               )}
               <p>{l.text}</p>

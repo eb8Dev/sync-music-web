@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react'
+import { nameFor } from '../lib/cast'
+import Character from './Character'
 
 const PATHS = {
   play: 'M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z',
@@ -33,11 +35,27 @@ export const Round = ({ icon, label, className = '', ...rest }) => (
   </button>
 )
 
-export const Face = ({ children, size = 44, color, ring, className = '' }) => (
-  <span className={`face ${className}`} style={{ width: size, height: size, fontSize: size * 0.52, background: color, boxShadow: ring && `0 0 0 3px ${ring}` }}>
-    {children}
+/** Someone's character, standing a little taller than its circle. */
+export const Face = ({ of, size = 44, color, ring, className = '', ...character }) => (
+  <span className={`face ${className}`} style={{ width: size, height: size, background: color, boxShadow: ring && `0 0 0 3px ${ring}` }}>
+    <Character name={nameFor(of)} width={size * 1.62} {...character} />
   </span>
 )
+
+/** Who added a song. The server sends "🥭 Dev"; we show Dev's character next to the name. */
+export function From({ who }) {
+  const cut = who.indexOf(' ')
+  const emoji = cut > 0 && !/[\p{L}\p{N}]/u.test(who.slice(0, cut)) && who.slice(0, cut)
+  if (!emoji) return who
+  return (
+    <>
+      <span className="mini">
+        <Character name={nameFor(emoji)} width={36} still />
+      </span>
+      {who.slice(cut + 1)}
+    </>
+  )
+}
 
 /** A panel from the bottom edge. The native dialog handles focus, Escape and the backdrop. */
 export function Panel({ title, onClose, children }) {
@@ -110,12 +128,10 @@ export const Toast = ({ toast }) => (
   </div>
 )
 
-export const People = ({ faces, total = faces.length, ring }) => (
+export const People = ({ faces, total = faces.length, ring, mood }) => (
   <span className="people">
     {faces.slice(0, 3).map((f, i) => (
-      <Face key={i} size={32} ring={ring}>
-        {f}
-      </Face>
+      <Face key={i} of={f} size={32} ring={ring} mood={mood} />
     ))}
     {total > 3 && <b>+{total - 3}</b>}
   </span>

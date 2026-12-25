@@ -1,4 +1,6 @@
 import { go } from '../lib/route'
+import Character from '../ui/Character'
+import { From } from '../ui/kit'
 import Loop from '../ui/Loop'
 
 export function RecapCard({ recap, paint }) {
@@ -24,7 +26,7 @@ export function RecapCard({ recap, paint }) {
         {topDj && (
           <div>
             <dd>
-              {topDj.avatar} {topDj.name}
+              <From who={`${topDj.avatar} ${topDj.name}`} />
             </dd>
             <dt>best aux, {topDj.score} hype</dt>
           </div>
@@ -32,7 +34,7 @@ export function RecapCard({ recap, paint }) {
         {bestGuesser && (
           <div>
             <dd>
-              {bestGuesser.avatar} {bestGuesser.name}
+              <From who={`${bestGuesser.avatar} ${bestGuesser.name}`} />
             </dd>
             <dt>best guesser, {bestGuesser.score} right</dt>
           </div>
@@ -66,6 +68,7 @@ export default function Recap({ state, say }) {
         <RecapCard recap={recap} paint={room.themeIndex} />
       ) : (
         <>
+          <Character name="Duo" width={300} mood="asleep" />
           <h1 className="big">That’s a wrap.</h1>
           <p className="soft">{message}</p>
         </>

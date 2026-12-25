@@ -1,4 +1,4 @@
-export const FACES = ['🎧', '🎸', '🎹', '🎤', '🎷', '🥁', '📼', '💿', '🔥', '⚡', '🌙', '🧢', '😎', '👀', '🎩', '🐸', '🦋', '🍒', '🥭', '🪩', '👾', '🐯']
+import { FACES, faceFor } from './cast'
 
 function read(key) {
   try {
@@ -25,7 +25,7 @@ function makeId() {
 const user = {
   id: read('userId') || makeId(),
   name: read('name') || '',
-  face: read('face') || FACES[Math.floor(Math.random() * FACES.length)],
+  face: faceFor(read('face') || FACES[Math.floor(Math.random() * FACES.length)]),
 }
 export const getUser = () => user
 export function saveUser(name, face) {

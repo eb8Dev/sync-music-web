@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { go } from '../lib/route'
-import { Face, Icon, Reactions } from '../ui/kit'
+import { Face, From, Icon, Reactions } from '../ui/kit'
+import Character from '../ui/Character'
 import { time } from '../ui/use'
 import JoinBox from '../ui/JoinBox'
 import Loop from '../ui/Loop'
@@ -90,10 +91,13 @@ export default function Landing() {
         </section>
 
         <section className="slab gold last">
-          <h2>Someone’s waiting on a song.</h2>
-          <a className="pill ink" {...link('/start')}>
-            Start a party
-          </a>
+          <div>
+            <h2>Someone’s waiting on a song.</h2>
+            <a className="pill ink" {...link('/start')}>
+              Start a party
+            </a>
+          </div>
+          <Character name="Duo" width={480} mood="dancing" />
         </section>
       </main>
 
@@ -139,7 +143,7 @@ function Duet() {
   const phone = (who, face, paint) => (
     <div className="phone" data-paint={paint}>
       <div className="phone-who">
-        <Face size={40}>{face}</Face> <b>{who}</b>
+        <Face of={face} size={56} mood={playing ? 'dancing' : 'idle'} hype={kick} /> <b>{who}</b>
       </div>
       <StringBar position={position} duration={LENGTH} playing={playing} onReaction={bus.on} onSeek={(ms) => change(ms, playing)} label={`Song position on ${who}’s phone`} />
       <Clock position={position} />
@@ -176,7 +180,7 @@ function Clock({ position }) {
 
 /** Three friends' songs taking turns, one step at a time. */
 function Turns() {
-  const songs = ['🎸 Ben', '🪩 Chioma', '🥭 Dev', '🎸 Ben', '🪩 Chioma']
+  const songs = ['🐯 Ben', '🪩 Chioma', '🥭 Dev', '🐯 Ben', '🪩 Chioma']
   const [first, setFirst] = useState(0)
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -187,10 +191,12 @@ function Turns() {
     <div className="turns" aria-hidden="true">
       {songs.map((_, k) => {
         const slot = (((k - first) % 5) + 5) % 5
-        const who = ['🎸 Ben', '🪩 Chioma', '🥭 Dev'][(first + slot) % 3]
+        const who = ['🐯 Ben', '🪩 Chioma', '🥭 Dev'][(first + slot) % 3]
         return (
           <div key={k} style={{ transform: `translateY(${slot === 4 ? -44 : slot * 66}px)`, opacity: slot === 4 ? 0 : 1, transitionProperty: slot === 3 ? 'opacity' : undefined }} className={slot === 0 ? 'on' : ''}>
-            {who}
+            <span>
+              <From who={who} />
+            </span>
             <span>{slot === 0 ? 'playing' : slot === 1 ? 'next' : ''}</span>
           </div>
         )
@@ -201,15 +207,13 @@ function Turns() {
 
 function Guess() {
   const [pick, setPick] = useState(null)
-  const people = [['🎸', 'Ben'], ['🪩', 'Chioma'], ['🥭', 'Dev']]
+  const people = [['🐯', 'Ben'], ['🪩', 'Chioma'], ['🥭', 'Dev']]
   return (
     <div className="guess-demo">
       <div className="guesses">
         {people.map(([face, name]) => (
           <button key={name} aria-pressed={pick === name} onClick={() => setPick(name)}>
-            <Face size={84} color={pick === name ? 'var(--gold)' : 'var(--ink)'}>
-              {face}
-            </Face>
+            <Face size={84} color={pick === name ? 'var(--gold)' : 'var(--ink)'} of={face} hype={pick === name ? 1 : 0} mood={pick === name ? 'dancing' : 'idle'} />
             <span>{name}</span>
           </button>
         ))}
