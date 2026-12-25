@@ -104,8 +104,8 @@ export default function Landing() {
       <footer className="foot">
         <p>Songs play through YouTube, so YouTube’s ads and rules come along.</p>
         <nav aria-label="Legal and contact">
-          <a href="https://sites.google.com/view/privacypolicy-syncmusic/home">Privacy</a>
-          <a href="https://sites.google.com/view/termsofservice-syncmusic/home">Terms</a>
+          <a href="/privacy">Privacy</a>
+          <a href="/terms">Terms</a>
           <a href="mailto:contact.syncmusic@gmail.com">Contact</a>
           <a href={PLAY}>Google Play</a>
         </nav>

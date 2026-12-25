@@ -17,4 +17,5 @@ After deploying, set `WEB_APP_URL` on the server to this site's address. Invite 
 | `src/lib/party.js` | The party: connection, state from the server, commands. No React. |
 | `src/lib/sync.js` | Server clock and drift correction. Same logic as `lib/core` in the app; change both together. |
 | `src/ui` | The loop, the string, reactions, the YouTube player. |
+| `legal` | The privacy policy and terms, built into `/privacy` and `/terms`. The app links there. |
 | `src/pages` | Landing, door, room, recap. |
