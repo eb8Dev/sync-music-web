@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { go } from '../lib/route'
+import Sticker from '../ui/Sticker'
 import { Face, From, Icon, Reactions } from '../ui/kit'
 import Character from '../ui/Character'
 import { newYearAhead } from '../lib/season'
@@ -163,7 +164,7 @@ function Duet() {
           <Icon name={playing ? 'pause' : 'play'} size={26} />
         </button>
         <button className="round ink" onClick={() => bus.send('🔥')} aria-label="React with fire">
-          🔥
+          <Sticker of="🔥" size={34} />
         </button>
       </div>
     </div>

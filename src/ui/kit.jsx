@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
-import { nameFor } from '../lib/cast'
+import { nameFor, STICKERS } from '../lib/cast'
 import Character from './Character'
+import { play } from '../lib/sticker'
 
 const PATHS = {
   play: 'M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z',
@@ -30,7 +31,7 @@ export function Icon({ name, size = 24 }) {
 }
 
 export const Round = ({ icon, label, className = '', ...rest }) => (
-  <button type="button" className={`round ${className}`} aria-label={label} title={label} {...rest}>
+  <button type="button" className={`round ${className}`} aria-label={label} data-tip={label} {...rest}>
     <Icon name={icon} />
   </button>
 )
@@ -95,10 +96,13 @@ export function Reactions({ onReaction }) {
       onReaction((emoji) => {
         const box = field.current
         if (!box || box.childElementCount > 50) return
-        const el = document.createElement('span')
-        el.textContent = emoji
+        const size = 28 + Math.random() * 18
+        const drawn = STICKERS[emoji]
+        const el = document.createElement(drawn ? 'canvas' : 'span')
+        const stop = drawn ? play(el, emoji, size * 1.5) : undefined
+        if (!drawn) el.textContent = emoji
         el.style.left = `${8 + Math.random() * 80}%`
-        el.style.fontSize = `${28 + Math.random() * 18}px`
+        el.style.fontSize = `${size}px`
         box.append(el)
         const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
         const drift = (Math.random() - 0.5) * 60
@@ -111,7 +115,10 @@ export function Reactions({ onReaction }) {
               { transform: `translate(${drift * 0.3}px, ${-height * 0.2}px) scale(1.15) rotate(${turn}deg)`, opacity: 1, offset: 0.2, easing: 'cubic-bezier(.3,.1,.5,1)' },
               { transform: `translate(${drift}px, ${-height * 0.95}px) scale(.8) rotate(${-turn}deg)`, opacity: 0 },
             ]
-        el.animate(frames, { duration: 1700 + Math.random() * 700 }).onfinish = () => el.remove()
+        el.animate(frames, { duration: 1700 + Math.random() * 700 }).onfinish = () => {
+          stop?.()
+          el.remove()
+        }
       }),
     [onReaction],
   )

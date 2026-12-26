@@ -6,15 +6,16 @@ import { countdownText, newYearAhead, startsYear } from '../lib/season'
 import { loadApi } from '../lib/youtube'
 import { time } from '../ui/use'
 import { Face, From, Icon, Panel, People, Reactions, Round } from '../ui/kit'
-import { nameFor } from '../lib/cast'
+import { nameFor, STICKERS } from '../lib/cast'
 import Character from '../ui/Character'
+import Lights from '../ui/Lights'
 import Loop from '../ui/Loop'
 import Player from '../ui/Player'
+import Sticker from '../ui/Sticker'
 import StringBar from '../ui/StringBar'
 
 const PAINTS = ['#3ba0ff', '#ff5c97', '#b9e53c', '#ffb627', '#a982ff']
 const PAINT_NAMES = ['Blue', 'Pink', 'Lime', 'Gold', 'Violet']
-const EMOJIS = ['🔥', '❤️', '😭', '💀', '🕺', '🗣️']
 const thumb = (track) => `https://i.ytimg.com/vi/${track.videoId}/mqdefault.jpg`
 
 export default function Room({ party, state, act, say }) {
@@ -25,15 +26,16 @@ export default function Room({ party, state, act, say }) {
   const resume = useRef(() => {})
   const onStatus = useCallback((s) => setPlayer(s), [])
   const send = (event, data) => act(() => party.send(event, data))
-  const ring = PAINTS[room.themeIndex]
+  const ring = room.settings.lights ? 'var(--ink)' : PAINTS[room.themeIndex]
   const close = () => setPanel(null)
 
   return (
     <main className={v.inLobby ? 'room in-lobby' : 'room'} data-paint={room.themeIndex}>
+      {room.settings.lights && <Lights theme={room.themeIndex} playing={v.inLobby || room.playback.isPlaying} />}
       <header className="bar">
         <Round icon="leave" label="Leave party" className="clear" onClick={() => setPanel('leave')} />
         <h1>{room.name}</h1>
-        <button className="bare" onClick={() => setPanel('people')} aria-label={`${room.members.length} people here. See who`}>
+        <button className="bare" onClick={() => setPanel('people')} aria-label={`${room.members.length} people here. See who`} data-tip="See who’s here">
           <People faces={room.members.map((m) => m.avatar)} ring={ring} mood={room.playback.isPlaying ? 'dancing' : 'idle'} />
         </button>
         <Round icon="invite" label="Invite people" onClick={() => setPanel('invite')} />
@@ -118,7 +120,7 @@ function Lobby({ party, state, v, send, open }) {
         <Loop size={320} stroke={27} kick={room.members.length} mood={countdownEndsAt ? 'busy' : 'idle'} a="#150a26" b="#f7f2ff" />
         {people.map((m, i) => (
           <span key={m.userId} className="seat" style={{ '--turn': `${(i * 360) / people.length - 90}deg` }} title={m.username}>
-            <Face size={62} className="pop" ring={PAINTS[room.themeIndex]} color={m.userId === room.you ? (room.themeIndex === 0 ? 'var(--gold)' : 'var(--blue)') : 'var(--plum)'} of={m.avatar} mood={countdownEndsAt ? 'dancing' : 'idle'} />
+            <Face size={62} className="pop" ring={room.settings.lights ? 'var(--ink)' : PAINTS[room.themeIndex]} color={m.userId === room.you ? (room.themeIndex === 0 ? 'var(--gold)' : 'var(--blue)') : 'var(--plum)'} of={m.avatar} mood={countdownEndsAt ? 'dancing' : 'idle'} />
           </span>
         ))}
         {countdownEndsAt ? (
@@ -286,7 +288,7 @@ function NowPlaying({ party, room, v, player, offline, send, onResume }) {
           <p>{!track ? 'Add something to keep it going' : track.mystery ? 'Who queued this?' : <>From <From who={track.addedBy} /></>}</p>
         </div>
         {track && (
-          <button className={player.stuck ? 'badge stuck' : 'badge'} disabled={!player.stuck} onClick={onResume} aria-live="polite">
+          <button className={player.stuck ? 'badge stuck' : 'badge'} disabled={!player.stuck} onClick={onResume} aria-live="polite" data-tip={player.inSync && isPlaying ? 'You hear the same second as everyone' : undefined}>
             <Loop size={22} stroke={3.6} mood={mood} /> {text}
           </button>
         )}
@@ -298,7 +300,7 @@ function NowPlaying({ party, room, v, player, offline, send, onResume }) {
           {v.canControl ? (
             <div className="controls">
               <Round icon="prev" label="Previous song" className="tint" disabled={!currentIndex} onClick={() => send('CHANGE_INDEX', { newIndex: currentIndex - 1 })} />
-              <button className="pill ink" aria-label={isPlaying ? 'Pause for everyone' : 'Play for everyone'} onClick={() => send(isPlaying ? 'PAUSE' : 'PLAY')}>
+              <button className="pill ink" aria-label={isPlaying ? 'Pause for everyone' : 'Play for everyone'} data-tip={isPlaying ? 'Pause for everyone' : 'Play for everyone'} onClick={() => send(isPlaying ? 'PAUSE' : 'PLAY')}>
                 <Icon name={isPlaying ? 'pause' : 'play'} size={30} />
               </button>
               <Round icon="next" label="Next song" className="tint" disabled={currentIndex + 1 >= room.queue.length} onClick={() => send('CHANGE_INDEX', { newIndex: currentIndex + 1 })} />
@@ -360,9 +362,9 @@ function Side({ party, state, v, send, act, open }) {
       </div>
       {tab === 'queue' ? <Queue party={party} state={state} v={v} send={send} act={act} open={open} /> : <Chat party={party} chat={chat} you={room.you} act={act} />}
       <div className="react">
-        {EMOJIS.map((e) => (
-          <button key={e} onClick={() => party.react(e)} aria-label={`React ${e}`}>
-            {e}
+        {Object.entries(STICKERS).map(([e, name]) => (
+          <button key={e} onClick={() => party.react(e)} aria-label={`React: ${name}`} data-tip={name}>
+            <Sticker of={e} />
           </button>
         ))}
       </div>
@@ -418,8 +420,8 @@ function Queue({ party, state, v, send, act, open }) {
                       {t.durationMs ? `, ${time(t.durationMs)}` : ''}
                     </small>
                   </span>
-                  {(v.isHost || t.addedByUid === room.you) && <Round icon="close" label={`Remove ${t.title}`} className="clear small" onClick={() => send('REMOVE_TRACK', { trackId: t.id })} />}
-                  <button className="bump" aria-pressed={voted} aria-label={`Bump up ${t.title}. ${t.voters.length} votes`} onClick={() => send('UPVOTE_TRACK', { trackId: t.id })}>
+                  {(v.isHost || t.addedByUid === room.you) && <Round icon="close" label={`Remove ${t.title}`} data-tip="Remove" className="clear small" onClick={() => send('REMOVE_TRACK', { trackId: t.id })} />}
+                  <button className="bump" aria-pressed={voted} aria-label={`Bump up ${t.title}. ${t.voters.length} votes`} data-tip={voted ? 'Take your vote back' : 'Vote it up the queue'} onClick={() => send('UPVOTE_TRACK', { trackId: t.id })}>
                     <Icon name="up" size={18} /> {t.voters.length || ''}
                   </button>
                 </li>
@@ -473,7 +475,7 @@ function Chat({ party, chat, you, act }) {
       </div>
       <form className="say" onSubmit={send}>
         <input value={text} onChange={(e) => setText(e.target.value)} maxLength={300} placeholder="Message the party" aria-label="Message the party" />
-        <button className="round gold" aria-label="Send">
+        <button className="round gold" aria-label="Send" data-tip="Send">
           <Icon name="up" />
         </button>
       </form>
@@ -596,6 +598,7 @@ const RULES = [
   ['voteSkip', 'Skip votes', 'Half the room can skip a song. Needs 3 people.'],
   ['guestQueueing', 'Everyone can add songs', 'Turn off to pick them all yourself.'],
   ['guestControls', 'Everyone gets the controls', 'Play, pause and skip for the whole party.'],
+  ['lights', 'DJ lights', 'Beams and colours that move with the beat, on every screen.'],
 ]
 
 function Rules({ room, isHost, send, onClose }) {

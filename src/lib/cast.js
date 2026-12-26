@@ -5,6 +5,8 @@ import data from './characters.json' with { type: 'json' }
 
 export const ART = data.art
 const NAMES = Object.fromEntries(Object.entries(data.emoji).map(([name, emoji]) => [emoji, name]))
+/** Our own drawing for each reaction, by the emoji it is sent as. */
+export const STICKERS = data.stickers
 export const FACES = Object.keys(NAMES)
 /** Faces you have to earn: { emoji: ['friends' or 'weeks', how many] }. */
 export const EARNED = Object.fromEntries(Object.entries(data.earned).map(([name, need]) => [data.emoji[name], need]))
