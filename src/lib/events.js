@@ -29,8 +29,7 @@ export function log(name, props) {
   const party = window.location.pathname.match(/^\/j\/([A-Za-z0-9]{6})/)?.[1].toUpperCase()
   waiting = [...waiting, { id: crypto.randomUUID?.() || String(Math.random()), name, at: Date.now(), props: { ...(party && { party }), ...props } }].slice(-500)
   save()
-  clearTimeout(timer)
-  timer = setTimeout(flush, 2000)
+  timer ||= setTimeout(flush, 1000)
 }
 
 const body = (part) => JSON.stringify({ userId: getUser().id, app: 'web', events: part.map(({ name, at, props }) => ({ name, ago: Math.max(0, Date.now() - at), props })) })
@@ -41,6 +40,8 @@ const done = (part) => {
 }
 
 export async function flush() {
+  clearTimeout(timer)
+  timer = 0
   if (sending || !waiting.length) return
   sending = true
   const part = waiting.slice(0, 50)
