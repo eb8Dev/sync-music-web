@@ -164,7 +164,7 @@ function Duet() {
           <Icon name={playing ? 'pause' : 'play'} size={26} />
         </button>
         <button className="round ink" onClick={() => bus.send('🔥')} aria-label="React with fire">
-          <Sticker of="🔥" size={34} />
+          <Sticker of="🔥" size={42} />
         </button>
       </div>
     </div>

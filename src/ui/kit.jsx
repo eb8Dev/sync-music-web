@@ -99,7 +99,7 @@ export function Reactions({ onReaction }) {
         const size = 28 + Math.random() * 18
         const drawn = STICKERS[emoji]
         const el = document.createElement(drawn ? 'canvas' : 'span')
-        const stop = drawn ? play(el, emoji, size * 1.5) : undefined
+        const stop = drawn ? play(el, emoji, size * 2.1) : undefined
         if (!drawn) el.textContent = emoji
         el.style.left = `${8 + Math.random() * 80}%`
         el.style.fontSize = `${size}px`

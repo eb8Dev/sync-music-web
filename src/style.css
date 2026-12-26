@@ -147,7 +147,7 @@ input[type='search']::-webkit-search-cancel-button { display: none; }
 .event { align-self: center; padding: 10px; text-align: center; font-size: 14px; color: var(--soft); }
 .say { display: flex; gap: 8px; padding: 4px 16px 10px; } .say input { min-height: 48px; font-size: 16px; }
 .react { display: flex; padding: 6px 10px calc(8px + env(safe-area-inset-bottom)); background: var(--plum); overflow-x: auto; scrollbar-width: none; flex: none; }
-.react button { flex: 1 0 50px; height: 50px; display: grid; place-items: center; transition: scale .5s var(--spring); } .react button:active { scale: .7; transition-duration: .06s; }
+.react button { flex: 1 0 54px; height: 54px; display: grid; place-items: center; transition: scale .5s var(--spring); } .react button:active { scale: .7; transition-duration: .06s; }
 .reactions { position: absolute; inset: 0; pointer-events: none; overflow: hidden; } .reactions > * { position: absolute; bottom: 40px; line-height: 1; }
 
 .lobby { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; padding: 12px 20px calc(20px + env(safe-area-inset-bottom)); }
