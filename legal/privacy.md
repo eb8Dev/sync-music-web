@@ -8,6 +8,7 @@ This covers the Sync Music app and website, made by eb8Dev. "We" means us, the p
 
 - You don't make an account. We never ask for your phone number, contacts or location.
 - People in your party see the name and character you pick, and what you do there.
+- We record what people do in Sync Music, without names or messages, to make it better and tell more people about it.
 - We show no ads of our own and sell nothing about you.
 - Songs play through YouTube, so YouTube's own privacy rules apply to the player.
 - Want something deleted? Email us at eenadulab@gmail.com.
@@ -30,8 +31,9 @@ This covers the Sync Music app and website, made by eb8Dev. "We" means us, the p
 
 ### What is collected automatically
 
-- **In the app,** Google Firebase tells us how the app is used (for example that a party started or an invite was shared), when it crashes and how fast it runs. It includes your phone's model, system version, language and rough region, and a random ID for the installation. We don't put names, song titles or party codes in it, and we don't use your phone's advertising ID.
-- **On the website,** we use no analytics and no cookies of our own. Your ID, name and character stay in your browser's storage.
+- **What you do in Sync Music.** Our own server keeps a record of what happens, in the app and on the website, so we can see what people enjoy, fix what goes wrong and decide what to build and how to tell people about it. For example: a party started and how long it lasted, a YouTube video was played or skipped, a sticker was sent, a screen was opened, an invite was shared. Each record has the time, your public ID (a code made from your random ID), the party's code and which app you used. On the website it also has the site that sent you to us. We never record names, what you write in chat, what you search for or party names in it, we don't sell it, and we don't use it to show you ads.
+- **In the app,** Google Firebase also tells us how the app is used, when it crashes and how fast it runs. It includes your phone's model, system version, language and rough region, and a random ID for the installation. We don't put names, song titles or party codes in it, and we don't use your phone's advertising ID.
+- **On the website,** we use no cookies of our own. Your ID, name, character and records that haven't been sent yet stay in your browser's storage.
 - **Your IP address** reaches our server, as it does with any website. We use it for a short time to stop abuse. We don't save it in our database, but the companies that host us may keep it in their logs.
 
 ### Your camera
@@ -49,7 +51,7 @@ It's only used to scan a party's QR code, and only when you open the scanner. Th
 - **Google** (Firebase and Google Cloud) stores our data, in India, and handles notifications, analytics and crash reports. See the Google Privacy Policy: https://policies.google.com/privacy
 - **YouTube.** Sync Music uses YouTube API Services to search for and play videos. When a video loads, YouTube gets information straight from your device, such as your IP address and what you watch, and may use cookies or similar storage. The Google Privacy Policy above covers this.
 - **LRCLIB** finds lyrics. When you open Lyrics, it gets the song's title and your IP address, but not your name or ID.
-- **Render** runs our server and **Vercel** runs our website.
+- **Microsoft Azure** runs our server, **Render** passes on requests from older versions of the app, and **Vercel** runs our website.
 
 We may also share information if the law requires it, or to protect someone from harm.
 
@@ -57,6 +59,7 @@ We may also share information if the law requires it, or to protect someone from
 
 - **Parties** are deleted when they end, or after 24 hours with no activity.
 - **Chat** isn't saved in our database, except the messages in a report.
+- **Records of what happens in Sync Music,** and a summary of each party that ended, are deleted after 14 months.
 - **Crews** stay until the last person leaves.
 - **Progress and your notification address** stay until you ask us to delete them. The address also goes when you turn notifications off and open the app again, or when we find the app was uninstalled.
 - **Help messages and reports** stay for as long as we need them to sort things out.

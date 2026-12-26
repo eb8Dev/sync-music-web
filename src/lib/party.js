@@ -1,9 +1,8 @@
 import { io } from 'socket.io-client'
 import { EARNED, hasFace } from './cast.js'
 import { startsYear } from './season.js'
+import { SERVER } from './server.js'
 import { ServerClock } from './sync.js'
-
-export const SERVER = (import.meta.env?.VITE_SERVER_URL || 'https://sync-music-api.yellowmeadow-dd4d2683.centralindia.azurecontainerapps.io').replace(/\/$/, '')
 
 export class CommandError extends Error {
   constructor(code, message) {
@@ -77,7 +76,7 @@ export class Party {
   /** Gets crews and progress. The page works without them. */
   hello = async () => {
     try {
-      const { progress, crews } = await this.#emit('HELLO', { userId: this.identity().userId })
+      const { progress, crews } = await this.#emit('HELLO', { userId: this.identity().userId, app: 'web' })
       this.#progress(progress)
       this.#set({ crews })
     } catch {

@@ -7,6 +7,7 @@ import { loadApi } from '../lib/youtube'
 import { time } from '../ui/use'
 import { Face, From, Icon, Panel, People, Reactions, Round } from '../ui/kit'
 import { nameFor, STICKERS } from '../lib/cast'
+import { log } from '../lib/events'
 import Character from '../ui/Character'
 import Lights from '../ui/Lights'
 import Loop from '../ui/Loop'
@@ -21,7 +22,11 @@ const thumb = (track) => `https://i.ytimg.com/vi/${track.videoId}/mqdefault.jpg`
 export default function Room({ party, state, act, say }) {
   const { room, phase } = state
   const v = view(room)
-  const [panel, setPanel] = useState(null)
+  const [panel, showPanel] = useState(null)
+  const setPanel = useCallback((name) => {
+    if (name) log('screen_opened', { screen: name })
+    showPanel(name)
+  }, [])
   const [player, setPlayer] = useState({})
   const resume = useRef(() => {})
   const onStatus = useCallback((s) => setPlayer(s), [])
@@ -544,6 +549,7 @@ function Invite({ party, crews, room, onClose, say }) {
         say('Link copied')
         onClose()
       }
+      log('invite_shared')
     } catch (e) {
       if (e.name !== 'AbortError') say('Copy the link from the address bar instead')
     }

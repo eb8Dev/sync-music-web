@@ -1,3 +1,4 @@
+import { log } from '../lib/events'
 import { useEffect, useRef, useState } from 'react'
 import { canFilm, makeFilm, SECONDS } from '../lib/film'
 import { go } from '../lib/route'
@@ -77,9 +78,13 @@ function Clip({ film, video, say }) {
   }
   const send = async () => {
     try {
-      if (navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file], text: `Our party on Sync Music ${window.location.origin}` })
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], text: `Our party on Sync Music ${window.location.origin}` })
+        return log('recap_video_shared')
+      }
       const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: file.name })
       a.click()
+      log('recap_video_saved')
       setTimeout(() => URL.revokeObjectURL(a.href), 60000)
       say('Saved to your downloads')
     } catch (e) {
