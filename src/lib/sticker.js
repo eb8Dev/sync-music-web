@@ -12,12 +12,17 @@ export function play(canvas, emoji, size) {
   canvas.style.width = canvas.style.height = `${size}px`
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   let frame = 0
+  let shown = -1
   const draw = () => {
+    if (!still) frame = requestAnimationFrame(draw)
+    // They change ten times a second, like something drawn by hand.
+    const step = Math.floor(Date.now() / 100)
+    if (step === shown) return
+    shown = step
     sample(art, 'Loop', still ? 0.4 : Date.now() / 1000, pose)
     ctx.setTransform(px / ART[name].w, 0, 0, px / ART[name].w, 0, 0)
     ctx.clearRect(0, 0, ART[name].w, ART[name].h)
     for (const part of art.parts) paint(ctx, part, pose)
-    if (!still) frame = requestAnimationFrame(draw)
   }
   draw()
   return () => cancelAnimationFrame(frame)
