@@ -228,6 +228,9 @@ input[type='search']::-webkit-search-cancel-button { display: none; }
 .earned { display: grid; place-items: center; height: 230px; overflow: hidden; }
 .crew { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 18px; border-radius: 26px; background: var(--ink); color: var(--text); text-align: left; }
 .crew b, .crew small { display: block; } .crew small { color: var(--soft); font-size: 14px; } .crew:disabled { opacity: .5; }
+.calls { display: flex; gap: 10px; overflow-x: auto; margin: -14px 0 20px; padding: 14px 0 6px; }
+.calls button { flex: 0 0 76px; display: grid; justify-items: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--text); font-size: 14px; cursor: pointer; }
+.calls b { max-width: 76px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .calls .called { color: var(--lime); }
 .crew-card { display: grid; gap: 10px; margin: 16px 0 0; } .crew-card.in { background: var(--plum-up); color: var(--text); }
 .crew-card input { width: 100%; color: var(--text); }
 .film { display: block; width: min(100%, 340px, calc((100dvh - 220px) * .5625)); aspect-ratio: 9 / 16; margin: 0 auto 8px; border-radius: 32px; }

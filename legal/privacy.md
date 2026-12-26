@@ -26,7 +26,7 @@ This covers the Sync Music app and website, made by eb8Dev. "We" means us, the p
 
 - **An ID.** The app or your browser makes up a random ID and keeps it. It's how our server knows you're you, for example that a party is yours. It isn't linked to an email address or phone number.
 - **Your progress.** How many weeks in a row you've been in a party, how many friends came through your invite links, and who invited you. This unlocks characters. We store it under a scrambled version of your ID.
-- **A notification address.** If you allow notifications, Google gives your phone an address for them and we keep it. It tells you about a party you left open, or a crew that's starting one.
+- **A notification address.** If you allow notifications, Google gives your phone an address for them and we keep it. It tells you about a party you left open, a crew that's starting one, or someone from your crews calling you in.
 
 ### What is collected automatically
 

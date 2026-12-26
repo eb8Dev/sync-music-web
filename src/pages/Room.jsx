@@ -55,7 +55,7 @@ export default function Room({ party, state, act, say }) {
         </>
       )}
 
-      {panel === 'invite' && <Invite room={room} onClose={close} say={say} />}
+      {panel === 'invite' && <Invite party={party} crews={state.crews} room={room} onClose={close} say={say} />}
       {panel === 'add' && <AddSong party={party} act={act} onClose={close} />}
       {panel === 'people' && (
         <Panel title="Who’s here" onClose={close}>
@@ -483,7 +483,47 @@ function Chat({ party, chat, you, act }) {
 
 // ---- Panels ----
 
-function Invite({ room, onClose, say }) {
+/** People from your crews who aren't here. Tap one to call them in. */
+function CrewCalls({ party, crews, room }) {
+  const [calls, setCalls] = useState({}) // uid -> 'busy' | 'called'
+  const [said, setSaid] = useState('Tap someone from your crews to call them in.')
+  useEffect(() => void party.hello(), [party]) // someone may have joined a crew since
+  const here = new Set([room.you, ...room.members.filter((m) => !m.away).map((m) => m.userId)])
+  const out = [...new Map(crews.flatMap((c) => c.members).map((m) => [m.uid, m])).values()].filter((m) => !here.has(m.uid))
+  if (!out.length) return null
+  const call = async ({ uid, name }) => {
+    if (calls[uid]) return
+    setCalls((c) => ({ ...c, [uid]: 'busy' }))
+    try {
+      await party.send('INVITE', { uid })
+      setCalls((c) => ({ ...c, [uid]: 'called' }))
+      setSaid(`Called ${name} in.`)
+    } catch (e) {
+      setCalls((c) => ({ ...c, [uid]: undefined }))
+      setSaid(e.message)
+    }
+  }
+  return (
+    <>
+      <p className="soft" role="status">
+        {said}
+      </p>
+      <div className="calls">
+        {out.map((m) => {
+          const called = calls[m.uid] === 'called'
+          return (
+            <button type="button" key={m.uid} className={called ? 'called' : undefined} disabled={!!calls[m.uid]} aria-label={called ? `${m.name}, called` : `Call ${m.name} in`} onClick={() => call(m)}>
+              <Face of={m.avatar} size={64} color={called ? 'var(--lime)' : undefined} mood={called ? 'dancing' : 'asleep'} />
+              <b>{called ? 'Called' : m.name}</b>
+            </button>
+          )
+        })}
+      </div>
+    </>
+  )
+}
+
+function Invite({ party, crews, room, onClose, say }) {
   const link = `${window.location.origin}/j/${room.id}?f=${room.you}`
   const qr = useMemo(() => {
     const code = qrcode(0, 'M')
@@ -508,6 +548,7 @@ function Invite({ room, onClose, say }) {
   }
   return (
     <Panel title="Bring people in" onClose={onClose}>
+      <CrewCalls party={party} crews={crews} room={room} />
       <p className="soft">Works on any phone or laptop, with or without the app.</p>
       <svg className="qr" viewBox={`-3 -3 ${qr.n + 6} ${qr.n + 6}`} role="img" aria-label="QR code to join the party" shapeRendering="crispEdges">
         <path d={qr.d} />
