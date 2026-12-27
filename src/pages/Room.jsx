@@ -648,7 +648,7 @@ function AddSong({ party, act, onClose }) {
       setBusy(true)
       const isLink = /youtu\.?be/i.test(q)
       try {
-        const list = isLink ? [await lookup(q)] : await search(q)
+        const list = isLink ? [await lookup(q)] : await search(q, party.get().room?.mode)
         if (!off) setFound({ list, note: list.length ? null : 'Nothing found. Try fewer words.' })
       } catch (e) {
         if (!off) setFound({ list: null, note: e.code === 'SEARCH_OFF' ? 'Search isn’t on yet. Paste a YouTube link instead.' : e.message })
@@ -659,7 +659,7 @@ function AddSong({ party, act, onClose }) {
       off = true
       clearTimeout(timer)
     }
-  }, [text])
+  }, [text, party])
 
   const add = async (s) => {
     if (added[s.videoId]) return

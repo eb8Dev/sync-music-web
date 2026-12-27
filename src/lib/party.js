@@ -253,5 +253,5 @@ async function getJson(url) {
   return body
 }
 export const preview = (code) => getJson(`/api/v1/parties/${code}`)
-export const search = (q) => getJson(`/api/v1/search?q=${encodeURIComponent(q)}`).then((r) => r.results)
+export const search = (q, mode) => getJson(`/api/v1/search?q=${encodeURIComponent(q)}${mode === 'movie' ? '&for=movie' : ''}`).then((r) => r.results)
 export const lookup = (url) => getJson(`/api/v1/videos?url=${encodeURIComponent(url)}`)
