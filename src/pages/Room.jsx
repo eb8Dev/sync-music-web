@@ -119,6 +119,8 @@ function Lobby({ party, state, v, send, open }) {
   const { room, countdownEndsAt } = state
   useEffect(() => void loadApi().catch(() => {}), [])
   const people = room.members.slice(0, 12)
+  // With the host gone a while, anyone can get it going.
+  const canStart = v.isHost || (v.canControl && !room.hostPresent)
   return (
     <section className="lobby">
       <div className="ring">
@@ -150,17 +152,17 @@ function Lobby({ party, state, v, send, open }) {
           </div>
         )}
         {v.canAdd && (
-          <button className={v.current && v.isHost ? 'pill white' : 'pill ink'} onClick={() => open('add')}>
+          <button className={v.current && canStart ? 'pill white' : 'pill ink'} onClick={() => open('add')}>
             <Icon name="plus" /> {v.current ? 'Add songs' : 'Add the first song'}
           </button>
         )}
-        {v.isHost
+        {canStart
           ? v.current && (
               <button className="pill ink" disabled={!!countdownEndsAt} onClick={() => send('COUNTDOWN')}>
                 <Icon name="play" /> {countdownEndsAt ? 'Here we go' : room.startsAt ? 'Start it now instead' : 'Start the music'}
               </button>
             )
-          : <p>{room.startsAt ? 'The music starts by itself. Stay here.' : 'The host starts the music'}</p>}
+          : <p>{room.startsAt ? 'The music starts by itself. Stay here.' : room.hostPresent ? 'The host starts the music' : 'The host stepped out. If they stay away, you can start it.'}</p>}
         {v.isHost && !countdownEndsAt && (
           <button className="quiet" onClick={() => open('time')}>
             {room.startsAt ? 'Change the time' : 'Start at a set time'}

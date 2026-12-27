@@ -9,4 +9,4 @@ createRoot(document.getElementById('root')).render(
     <App />
   </StrictMode>,
 )
-watchVisit()
+if (window.location.pathname !== '/stats') watchVisit() // our own looks at the numbers don't count
