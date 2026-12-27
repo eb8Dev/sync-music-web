@@ -3,7 +3,7 @@ import { paint, prepare, sample } from './draw'
 
 /** Plays a sticker on a canvas. Returns what stops it. */
 export function play(canvas, emoji, size) {
-  const name = STICKERS[emoji]
+  const name = STICKERS[emoji] || emoji // or one of our drawings by name
   const art = prepare(name)
   const pose = [...art.rest]
   const ctx = canvas.getContext('2d')

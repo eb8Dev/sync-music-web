@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.eb.sync_music",
+      "sha256_cert_fingerprints": ["FE:48:7C:CF:D5:DE:9D:95:AE:AD:4E:65:89:50:12:8F:4A:CB:24:4B:4B:B2:2A:E8:83:C2:2D:61:43:3B:A7:CB"]
+    }
+  }
+]

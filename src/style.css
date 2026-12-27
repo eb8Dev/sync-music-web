@@ -262,3 +262,7 @@ input[type='search']::-webkit-search-cancel-button { display: none; }
 .stats-lists li { display: flex; align-items: center; gap: 10px; } .stats-lists li i { display: block; height: 8px; min-width: 3px; border-radius: 0 4px 4px 0; background: var(--blue); margin-top: 5px; }
 .bar-name { display: flex !important; justify-content: space-between; gap: 12px; font-size: 15px; } .bar-name > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration-color: var(--line); }
 .stats summary { cursor: pointer; font-weight: 650; min-height: 44px; } .stats-table { overflow-x: auto; } .stats table { border-collapse: collapse; width: 100%; font-size: 15px; font-variant-numeric: tabular-nums; } .stats th, .stats td { padding: 8px 12px 8px 0; text-align: right; border-bottom: 1px solid var(--plum-up); white-space: nowrap; } .stats th:first-child, .stats td:first-child { text-align: left; }
+
+/* The speakers beside the crowd, with the DJ lights on */
+.crowd .sticker { flex: none; margin-top: -30px; } .crowd .sticker:first-child { margin-right: auto; } .crowd .sticker:last-child { margin-left: auto; }
+@media (min-width: 900px) { .crowd .sticker { margin-top: -14px; } .crowd .sticker:first-child, .crowd .sticker:last-child { margin-inline: 24px; } }

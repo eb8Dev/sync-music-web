@@ -257,16 +257,18 @@ function Countdown({ endsAt, clock }) {
 // ---- Now playing ----
 
 /** Everyone, lined up along the panel. They dance while music plays and jump when they react. */
-function Crowd({ people, onReaction, mood }) {
+function Crowd({ people, onReaction, mood, lights }) {
   const [hype, setHype] = useState({})
   useEffect(() => onReaction((_, uid) => uid && setHype((h) => ({ ...h, [uid]: (h[uid] || 0) + 1 }))), [onReaction])
   return (
-    <div className="crowd" aria-hidden="true">
+    <div className={lights ? 'crowd with-speakers' : 'crowd'} aria-hidden="true">
+      {lights && <Sticker of="Speaker" size={96} />}
       {people.slice(0, 12).map((m) => (
         <span key={m.userId} className="pop">
           <Character name={nameFor(m.avatar)} width={84} mood={m.away ? 'asleep' : mood} hype={hype[m.userId]} />
         </span>
       ))}
+      {lights && <Sticker of="Speaker" size={96} />}
     </div>
   )
 }
@@ -315,7 +317,7 @@ function NowPlaying({ party, room, v, player, offline, send, onResume }) {
           ) : (
             <Vote room={room} send={send} />
           )}
-          <Crowd people={room.members} onReaction={party.onReaction} mood={offline ? 'asleep' : isPlaying ? 'dancing' : 'idle'} />
+          <Crowd lights={room.settings.lights && isPlaying && !offline} people={room.members} onReaction={party.onReaction} mood={offline ? 'asleep' : isPlaying ? 'dancing' : 'idle'} />
         </>
       )}
     </div>
@@ -606,7 +608,7 @@ const RULES = [
   ['voteSkip', 'Skip votes', 'Half the room can skip a song. Needs 3 people.'],
   ['guestQueueing', 'Everyone can add songs', 'Turn off to pick them all yourself.'],
   ['guestControls', 'Everyone gets the controls', 'Play, pause and skip for the whole party.'],
-  ['lights', 'DJ lights', 'Beams and colours that move with the beat, on every screen.'],
+  ['lights', 'DJ lights', 'Turns the room into a dance floor, on every screen.'],
 ]
 
 function Rules({ room, isHost, send, onClose }) {
